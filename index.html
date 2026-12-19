@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>JUG設定推測カウンター</title>
+<style>
+  :root {
+    --bg: #121212; --card: #1e1e1e; --text: #f0f0f0;
+    --grape: #2e7d32; --grape-active: #1b5e20;
+    --bb: #c62828; --rb: #1565c0; --accent: #ffb300;
+  }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  body {
+    background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0; padding: 12px 12px 30px; user-select: none; -webkit-user-select: none;
+  }
+  select, input[type="number"] {
+    background: #2c2c2c; color: #fff; border: 1px solid #444; border-radius: 6px;
+    font-size: 16px; padding: 6px; text-align: center;
+  }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .header { display: flex; gap: 8px; margin-bottom: 10px; }
+  .header select { flex: 1; font-weight: bold; text-align: left; }
+  .btn-reset { background: #444; color: #fff; border: none; border-radius: 6px; padding: 0 12px; font-size: 13px; cursor: pointer; }
+
+  .card { background: var(--card); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .label { font-size: 11px; color: #aaa; margin-bottom: 3px; }
+  .input-box input { width: 100%; font-weight: bold; }
+
+  /* 設定推測ヘッダー＆チェックボックス */
+  .est-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .chk-label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #eee; cursor: pointer; }
+  .chk-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+
+  .est-row { display: flex; align-items: center; margin-bottom: 4px; font-size: 13px; }
+  .est-label { width: 45px; font-weight: bold; }
+  .est-bar-bg { flex: 1; background: #333; height: 14px; border-radius: 7px; overflow: hidden; margin: 0 8px; }
+  .est-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+  .est-val { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+  .s56 { background: #ff5252; }
+
+  .prob-text { font-size: 13px; color: #eee; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  .btn-count {
+    border: none; border-radius: 10px; color: #fff; font-weight: bold;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 0.05s; padding: 6px;
+  }
+  .btn-count:active { transform: scale(0.98); }
+  .btn-bb { background: var(--bb); height: 74px; }
+  .btn-rb { background: var(--rb); height: 74px; }
+  .btn-grape { background: var(--grape); width: 100%; height: 140px; margin-top: 8px; font-size: 20px; }
+  .btn-grape:active { background: var(--grape-active); }
+
+  .count-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .count-input {
+    width: 64px; padding: 2px 4px; font-size: 19px; font-weight: bold;
+    background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff; border-radius: 6px; text-align: center;
+  }
+  .grape-input { width: 88px; font-size: 26px; padding: 4px; }
+
+  .toolbar { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-mode { flex: 1; padding: 12px; border: none; border-radius: 8px; background: #333; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+  .minus-on { background: #d32f2f !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <select id="machine" onchange="saveAndCalc()">
+    <option value="neo_im">ネオアイムジャグラーEX</option>
+    <option value="happy_v3">ハッピージャグラーVⅢ</option>
+    <option value="girls_ss">ジャグラーガールズSS</option>
+  </select>
+  <button class="btn-reset" onclick="resetData()">リセット</button>
+</div>
+
+<div class="card">
+  <div class="grid-3">
+    <div class="input-box">
+      <div class="label">打ち始めG</div>
+      <input type="number" id="startG" value="0" inputmode="numeric" onfocus="this.select()" oninput="saveAndCalc()">
+    </div>
+    <div class="input-box">
+      <div class="label">現在総G</div>
+      <input type="number" id="totalG" value="0" inputmode="numeric" onfocus="this.select()" oninput="saveAndCalc()">
+    </div>
+    <div class="input-box">
+      <div class="label">個人消化G</div>
+      <input type="number" id="myG" value="0" readonly style="background:#181818; color:#4caf50;">
+    </div>
+  </div>
+</div>
+
+<div class="card" id="est-container">
+  <div class="est-header">
+    <div class="label" style="margin:0;">設定推測期待度</div>
+    <label class="chk-label">
+      <input type="checkbox" id="useGrape" checked onchange="saveAndCalc()">
+      <span>推測にぶどうを含める</span>
+    </label>
+  </div>
+  <div id="est-bars"></div>
+</div>
+
+<div class="card">
+  <div class="grid-2">
+    <div class="btn-count btn-bb" onclick="tap('bb')">
+      <div class="count-row">
+        <span>BIG:</span>
+        <input type="number" id="inp-bb" class="count-input" value="0" inputmode="numeric"
+               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('bb', this.value)">
+      </div>
+      <div class="prob-text" id="prob-bb">1 / ---</div>
+    </div>
+
+    <div class="btn-count btn-rb" onclick="tap('rb')">
+      <div class="count-row">
+        <span>REG:</span>
+        <input type="number" id="inp-rb" class="count-input" value="0" inputmode="numeric"
+               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('rb', this.value)">
+      </div>
+      <div class="prob-text" id="prob-rb">1 / ---</div>
+    </div>
+  </div>
+  <div class="prob-text" style="text-align:center; margin: 8px 0;" id="prob-total">ボーナス合算: 1 / ---</div>
+
+  <div class="btn-count btn-grape" onclick="tap('grape')">
+    <div class="count-row">
+      <span>ぶどう:</span>
+      <input type="number" id="inp-grape" class="count-input grape-input" value="0" inputmode="numeric"
+             onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('grape', this.value)">
+    </div>
+    <div class="prob-text" style="font-size:15px; color:#e8f5e9; margin-top:6px;" id="prob-grape">1 / ---</div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn-mode" id="btn-minus" onclick="toggleMinus()">マイナスモード: OFF</button>
+  </div>
+</div>
+
+<script>
+const SPECS = {
+  neo_im: {
+    bb: [273.1, 269.7, 269.7, 259.0, 259.0, 255.0],
+    rb: [439.8, 399.6, 331.0, 315.1, 255.0, 255.0],
+    grape: [6.02, 6.02, 6.02, 6.02, 6.02, 5.78]
+  },
+  happy_v3: {
+    bb: [273.1, 270.8, 263.2, 254.0, 239.2, 226.0],
+    rb: [397.2, 362.1, 332.7, 300.6, 273.1, 256.0],
+    grape: [6.04, 6.01, 5.98, 5.84, 5.81, 5.79]
+  },
+  girls_ss: {
+    bb: [273.1, 270.8, 260.1, 250.1, 243.6, 226.0],
+    rb: [381.0, 350.5, 316.6, 281.3, 270.8, 252.1],
+    grape: [5.98, 5.98, 5.98, 5.98, 5.88, 5.83]
+  }
+};
+
+let state = JSON.parse(localStorage.getItem('jug_app_v1')) || {
+  machine: 'neo_im', startG: 0, totalG: 0, bb: 0, rb: 0, grape: 0, useGrape: true
+};
+if (typeof state.useGrape === 'undefined') state.useGrape = true;
+let isMinus = false;
+
+function init() {
+  document.getElementById('machine').value = state.machine;
+  document.getElementById('startG').value = state.startG;
+  document.getElementById('totalG').value = state.totalG;
+  document.getElementById('useGrape').checked = state.useGrape;
+  renderBarsInit();
+  calcAndRender(false);
+}
+
+function renderBarsInit() {
+  let html = '';
+  [1, 2, 3, 4, 5, 6].forEach(function(i) {
+    const cls = (i === 5 || i === 6) ? 'est-bar s56' : 'est-bar';
+    html += '<div class="est-row">' +
+      '<div class="est-label">設定' + i + '</div>' +
+      '<div class="est-bar-bg"><div class="' + cls + '" id="bar-' + i + '"></div></div>' +
+      '<div class="est-val" id="val-' + i + '">16.7%</div>' +
+      '</div>';
+  });
+  document.getElementById('est-bars').innerHTML = html;
+}
+
+function tap(key) {
+  if (isMinus) {
+    if (state[key] !== 0) state[key]--;
+  } else {
+    state[key]++;
+  }
+  saveAndCalc();
+}
+
+function manualInput(key, val) {
+  state[key] = Math.max(0, parseInt(val) || 0);
+  localStorage.setItem('jug_app_v1', JSON.stringify(state));
+  calcAndRender(true);
+}
+
+function toggleMinus() {
+  isMinus = !isMinus;
+  const btn = document.getElementById('btn-minus');
+  btn.textContent = 'マイナスモード: ' + (isMinus ? 'ON' : 'OFF');
+  btn.classList.toggle('minus-on', isMinus);
+}
+
+function resetData() {
+  if (confirm('データをすべて0にリセットしますか？')) {
+    state.startG = 0; state.totalG = 0; state.bb = 0; state.rb = 0; state.grape = 0;
+    document.getElementById('startG').value = 0;
+    document.getElementById('totalG').value = 0;
+    saveAndCalc();
+  }
+}
+
+function saveAndCalc() {
+  state.machine = document.getElementById('machine').value;
+  state.startG = Math.max(0, parseInt(document.getElementById('startG').value) || 0);
+  state.totalG = Math.max(0, parseInt(document.getElementById('totalG').value) || 0);
+  state.useGrape = document.getElementById('useGrape').checked;
+  localStorage.setItem('jug_app_v1', JSON.stringify(state));
+  calcAndRender(false);
+}
+
+function calcAndRender(isManual) {
+  const myG = Math.max(0, state.totalG - state.startG);
+  document.getElementById('myG').value = myG;
+
+  if (!isManual) {
+    document.getElementById('inp-bb').value = state.bb;
+    document.getElementById('inp-rb').value = state.rb;
+    document.getElementById('inp-grape').value = state.grape;
+  }
+
+  const totalB = state.bb + state.rb;
+  document.getElementById('prob-bb').textContent = state.bb !== 0 ? '1 / ' + (state.totalG / state.bb).toFixed(1) : '1 / ---';
+  document.getElementById('prob-rb').textContent = state.rb !== 0 ? '1 / ' + (state.totalG / state.rb).toFixed(1) : '1 / ---';
+  document.getElementById('prob-total').textContent = totalB !== 0 ? 'ボーナス合算: 1 / ' + (state.totalG / totalB).toFixed(1) : 'ボーナス合算: 1 / ---';
+  document.getElementById('prob-grape').textContent = state.grape !== 0 ? '1 / ' + (myG / state.grape).toFixed(2) : '1 / ---';
+
+  const spec = SPECS[state.machine];
+  let logLikelihoods = new Array();
+  const settings = new Array(0, 1, 2, 3, 4, 5);
+
+  settings.forEach(function(s) {
+    let ll = 0;
+    if (state.totalG !== 0 && Math.min(state.totalG, totalB) === totalB) {
+      const pBB = 1 / spec.bb[s];
+      const pRB = 1 / spec.rb[s];
+      const pNone = Math.max(0.0001, 1 - pBB - pRB);
+      ll += state.bb * Math.log(pBB) + state.rb * Math.log(pRB) + (state.totalG - totalB) * Math.log(pNone);
+    }
+    if (state.useGrape && myG !== 0 && Math.min(myG, state.grape) === state.grape) {
+      const pGrape = 1 / spec.grape[s];
+      ll += state.grape * Math.log(pGrape) + (myG - state.grape) * Math.log(1 - pGrape);
+    }
+    logLikelihoods.push(ll);
+  });
+
+  const maxLL = Math.max.apply(null, logLikelihoods);
+  const exps = logLikelihoods.map(function(ll) { return Math.exp(ll - maxLL); });
+  const sumExp = exps.reduce(function(a, b) { return a + b; }, 0);
+
+  settings.forEach(function(s) {
+    const pct = (exps[s] / sumExp) * 100;
+    document.getElementById('bar-' + (s + 1)).style.width = pct.toFixed(1) + '%';
+    document.getElementById('val-' + (s + 1)).textContent = pct.toFixed(1) + '%';
+  });
+}
+
+init();
+</script>
+</body>
+</html>
