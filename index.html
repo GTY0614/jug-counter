@@ -32,7 +32,6 @@
   .label { font-size: 11px; color: #aaa; margin-bottom: 3px; }
   .input-box input { width: 100%; font-weight: bold; }
 
-  /* 設定推測ヘッダー＆チェックボックス */
   .est-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .chk-label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #eee; cursor: pointer; }
   .chk-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
@@ -77,6 +76,8 @@
     <option value="neo_im">ネオアイムジャグラーEX</option>
     <option value="happy_v3">ハッピージャグラーVⅢ</option>
     <option value="girls_ss">ジャグラーガールズSS</option>
+    <option value="gogo_3">ゴーゴージャグラー3</option>
+    <option value="my_6">マイジャグラーⅥ</option>
   </select>
   <button class="btn-reset" onclick="resetData()">リセット</button>
 </div>
@@ -144,29 +145,39 @@
     <button class="btn-mode" id="btn-minus" onclick="toggleMinus()">マイナスモード: OFF</button>
   </div>
 </div>
-
 <script>
 const SPECS = {
   neo_im: {
-    bb: [273.1, 269.7, 269.7, 259.0, 259.0, 255.0],
-    rb: [439.8, 399.6, 331.0, 315.1, 255.0, 255.0],
-    grape: [6.02, 6.02, 6.02, 6.02, 6.02, 5.78]
+    bb: new Array(273.1, 269.7, 269.7, 259.0, 259.0, 255.0),
+    rb: new Array(439.8, 399.6, 331.0, 315.1, 255.0, 255.0),
+    grape: new Array(6.02, 6.02, 6.02, 6.02, 6.02, 5.78)
   },
   happy_v3: {
-    bb: [273.1, 270.8, 263.2, 254.0, 239.2, 226.0],
-    rb: [397.2, 362.1, 332.7, 300.6, 273.1, 256.0],
-    grape: [6.04, 6.01, 5.98, 5.84, 5.81, 5.79]
+    bb: new Array(273.1, 270.8, 263.2, 254.0, 239.2, 226.0),
+    rb: new Array(397.2, 362.1, 332.7, 300.6, 273.1, 256.0),
+    grape: new Array(6.04, 6.01, 5.98, 5.84, 5.81, 5.79)
   },
   girls_ss: {
-    bb: [273.1, 270.8, 260.1, 250.1, 243.6, 226.0],
-    rb: [381.0, 350.5, 316.6, 281.3, 270.8, 252.1],
-    grape: [5.98, 5.98, 5.98, 5.98, 5.88, 5.83]
+    bb: new Array(273.1, 270.8, 260.1, 250.1, 243.6, 226.0),
+    rb: new Array(381.0, 350.5, 316.6, 281.3, 270.8, 252.1),
+    grape: new Array(5.98, 5.98, 5.98, 5.98, 5.88, 5.83)
+  },
+  gogo_3: {
+    bb: new Array(259.0, 258.0, 257.0, 254.0, 247.3, 234.9),
+    rb: new Array(354.2, 332.7, 306.2, 268.6, 247.3, 234.9),
+    grape: new Array(6.25, 6.20, 6.15, 6.07, 6.00, 5.92)
+  },
+  my_6: {
+    bb: new Array(273.1, 270.8, 266.4, 254.0, 240.1, 229.1),
+    rb: new Array(409.6, 385.5, 336.1, 290.0, 268.6, 229.1),
+    grape: new Array(5.90, 5.85, 5.80, 5.78, 5.76, 5.66)
   }
 };
 
 let state = JSON.parse(localStorage.getItem('jug_app_v1')) || {
   machine: 'neo_im', startG: 0, totalG: 0, bb: 0, rb: 0, grape: 0, useGrape: true
 };
+if (!SPECS[state.machine]) state.machine = 'neo_im';
 if (typeof state.useGrape === 'undefined') state.useGrape = true;
 let isMinus = false;
 
@@ -181,7 +192,8 @@ function init() {
 
 function renderBarsInit() {
   let html = '';
-  [1, 2, 3, 4, 5, 6].forEach(function(i) {
+  const nums = new Array(1, 2, 3, 4, 5, 6);
+  nums.forEach(function(i) {
     const cls = (i === 5 || i === 6) ? 'est-bar s56' : 'est-bar';
     html += '<div class="est-row">' +
       '<div class="est-label">設定' + i + '</div>' +
