@@ -165,6 +165,10 @@
   </div>
 </div>
 
+
+
+
+
 <script>
 const SPECS = {
   neo_im: {
@@ -283,6 +287,7 @@ function onInputUnitNo(idx, val) {
   saveDB();
 }
 
+
 function estimateGames(bb, rb, pbb, prb, pcomb) {
   const totalB = bb + rb;
   if (totalB !== 0 && pcomb !== 0) return Math.round(totalB * pcomb);
@@ -395,14 +400,37 @@ function renderInputTable() {
   updateSummary();
 }
 
+function updateSummary() {
+  const cfg = db.configs[currentMachine];
+  const units = db.records[currentDate][currentMachine];
+  let sumG = 0, sumBB = 0, sumRB = 0, highCnt = 0;
 
+  for (let i = 0; i !== cfg.count; i++) {
+    const res = calcUnitEst(currentMachine, units[i]);
+    sumG += res.estG; sumBB += res.bb; sumRB += res.rb;
+    if (res.valid && Math.min(res.s56, 50) === 50) highCnt++;
+  }
 
+  const totalB = sumBB + sumRB;
+  const totalComb = totalB !== 0 ? '1/' + (sumG / totalB).toFixed(1) : '---';
+  document.getElementById('summary').innerHTML =
+    '<span>機種合算: <b>' + totalComb + '</b> (約' + sumG + 'G)</span>' +
+    '<span>設定56率50%↑: <b style="color:#ff5252;">' + highCnt + '台</b></span>';
+}
 
+function sortByExpectation() {
+  isSorted = !isSorted;
+  renderInputTable();
+}
 
-
-
-
-
+function resetDayData() {
+  if (confirm(currentDate + ' のデータを消去しますか？')) {
+    const units = db.records[currentDate][currentMachine];
+    units.forEach(function(u) { u.bb = ''; u.rb = ''; u.pbb = ''; u.prb = ''; u.pcomb = ''; });
+    saveDB();
+    renderInputTable();
+  }
+}
 
 
 function renderPredict() {
@@ -527,6 +555,7 @@ function renderPredict() {
 
   document.getElementById('tbody-predict').innerHTML = html;
 }
+
 function toggleBackup() {
   document.getElementById('backup-box').classList.toggle('hidden');
 }
@@ -537,7 +566,7 @@ function exportAndCopy() {
   area.value = jsonStr;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(jsonStr).then(function() {
-      alert('全データをクリップボードにコピーしました！iPhone側で「貼り付けて即復元」を押してください。');
+      alert('全データをクリップボードにコピーしました！');
     }).catch(function() {
       area.select();
       document.execCommand('copy');
@@ -572,7 +601,7 @@ function applyJsonData(rawTxt) {
       alert('データ構造が一致しません。');
     }
   } catch (e) {
-    alert('データの読み込みに失敗しました。もう一度コピーし直してください。');
+    alert('データの読み込みに失敗しました。');
   }
 }
 
@@ -582,7 +611,7 @@ function pasteAndImport() {
       document.getElementById('db-text').value = clipText;
       applyJsonData(clipText);
     }).catch(function() {
-      alert('自動読み取りがブロックされました。下の枠内に手動でペーストして「枠内から復元」を押してください。');
+      alert('下の枠内に手動でペーストして「枠内から復元」を押してください。');
     });
   } else {
     alert('下の枠内に手動でペーストして「枠内から復元」を押してください。');
@@ -599,3 +628,4 @@ renderInputTable();
 </script>
 </body>
 </html>
+
