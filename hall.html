@@ -82,12 +82,13 @@
 </div>
 
 <div class="card hidden" id="backup-box">
-  <div style="font-weight:bold; margin-bottom:4px;">データベース保存・復元（JSON形式）</div>
-  <div style="display:flex; gap:6px;">
-    <button class="btn btn-primary" onclick="exportDB()">データ書き出し</button>
-    <button class="btn" onclick="importDB()">テキストから復元</button>
+  <div style="font-weight:bold; margin-bottom:6px;">データベース保存・復元（ワンタッチ移行）</div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="btn btn-primary" onclick="exportAndCopy()">1. 書き出し＆コピー</button>
+    <button class="btn" style="background:#2e7d32;" onclick="pasteAndImport()">2. 貼り付けて即復元</button>
+    <button class="btn" onclick="importDB()">枠内から復元</button>
   </div>
-  <textarea id="db-text" placeholder="書き出しボタンを押すと全履歴データがここに表示されます"></textarea>
+  <textarea id="db-text" placeholder="自動コピー・貼り付けがうまくいかない場合は、ここに手動で貼り付けて「枠内から復元」を押してください"></textarea>
 </div>
 
 <div class="card flex-between">
@@ -530,26 +531,66 @@ function toggleBackup() {
   document.getElementById('backup-box').classList.toggle('hidden');
 }
 
-function exportDB() {
-  document.getElementById('db-text').value = JSON.stringify(db);
-  alert('データベースを書き出しました。テキストをコピーしてメモ帳などに保管できます。');
+function exportAndCopy() {
+  const jsonStr = JSON.stringify(db);
+  const area = document.getElementById('db-text');
+  area.value = jsonStr;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(jsonStr).then(function() {
+      alert('全データをクリップボードにコピーしました！iPhone側で「貼り付けて即復元」を押してください。');
+    }).catch(function() {
+      area.select();
+      document.execCommand('copy');
+      alert('全データをコピーしました！');
+    });
+  } else {
+    area.select();
+    document.execCommand('copy');
+    alert('全データをコピーしました！');
+  }
 }
 
-function importDB() {
-  const txt = document.getElementById('db-text').value.trim();
-  if (!txt) return;
+function applyJsonData(rawTxt) {
+  const txt = (rawTxt || '').trim();
+  if (!txt) {
+    alert('データが空です。');
+    return;
+  }
   try {
-    const parsed = JSON.parse(txt);
+    const startIdx = txt.indexOf('{');
+    const endIdx = txt.lastIndexOf('}');
+    const cleanTxt = (startIdx !== -1 && endIdx !== -1) ? txt.slice(startIdx, endIdx + 1) : txt;
+    const parsed = JSON.parse(cleanTxt);
     if (parsed && parsed.configs && parsed.records) {
       db = parsed;
       saveDB();
       loadConfigUI();
-      renderInputTable();
-      alert('データベースを復元しました！');
+      if (!document.getElementById('view-input').classList.contains('hidden')) renderInputTable();
+      else renderPredict();
+      alert('データベースを正常に復元しました！');
+    } else {
+      alert('データ構造が一致しません。');
     }
   } catch (e) {
-    alert('データの形式が正しくありません。');
+    alert('データの読み込みに失敗しました。もう一度コピーし直してください。');
   }
+}
+
+function pasteAndImport() {
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(function(clipText) {
+      document.getElementById('db-text').value = clipText;
+      applyJsonData(clipText);
+    }).catch(function() {
+      alert('自動読み取りがブロックされました。下の枠内に手動でペーストして「枠内から復元」を押してください。');
+    });
+  } else {
+    alert('下の枠内に手動でペーストして「枠内から復元」を押してください。');
+  }
+}
+
+function importDB() {
+  applyJsonData(document.getElementById('db-text').value);
 }
 
 initDB();
