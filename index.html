@@ -5,67 +5,75 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>JUG設定推測カウンター</title>
+<title>JUG詳細設定推測カウンター</title>
 <style>
   :root {
     --bg: #121212; --card: #1e1e1e; --text: #f0f0f0;
     --grape: #2e7d32; --grape-active: #1b5e20;
-    --bb: #c62828; --rb: #1565c0; --accent: #ffb300;
+    --bb: #c62828; --cbb: #ad1457;
+    --rb: #1565c0; --crb: #00838f;
+    --accent: #ffb300;
   }
   * { box-sizing: border-box; touch-action: manipulation; }
   body {
     background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-    margin: 0; padding: 12px 12px 30px; user-select: none; -webkit-user-select: none;
+    margin: 0; padding: 10px 10px 30px; user-select: none; -webkit-user-select: none;
   }
   select, input[type="number"] {
     background: #2c2c2c; color: #fff; border: 1px solid #444; border-radius: 6px;
-    font-size: 16px; padding: 6px; text-align: center;
+    font-size: 15px; padding: 5px; text-align: center;
   }
   input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
-  .header { display: flex; gap: 8px; margin-bottom: 10px; }
+  .header { display: flex; gap: 8px; margin-bottom: 8px; }
   .header select { flex: 1; font-weight: bold; text-align: left; }
-  .btn-reset { background: #444; color: #fff; border: none; border-radius: 6px; padding: 0 12px; font-size: 13px; cursor: pointer; }
+  .btn-reset { background: #444; color: #fff; border: none; border-radius: 6px; padding: 0 12px; font-size: 12px; cursor: pointer; }
 
-  .card { background: var(--card); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
-  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .label { font-size: 11px; color: #aaa; margin-bottom: 3px; }
+  .card { background: var(--card); border-radius: 10px; padding: 9px; margin-bottom: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; text-align: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .label { font-size: 11px; color: #aaa; margin-bottom: 2px; }
   .input-box input { width: 100%; font-weight: bold; }
 
-  .est-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .est-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
   .chk-label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #eee; cursor: pointer; }
   .chk-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
 
-  .est-row { display: flex; align-items: center; margin-bottom: 4px; font-size: 13px; }
-  .est-label { width: 45px; font-weight: bold; }
-  .est-bar-bg { flex: 1; background: #333; height: 14px; border-radius: 7px; overflow: hidden; margin: 0 8px; }
+  .est-row { display: flex; align-items: center; margin-bottom: 3px; font-size: 12px; }
+  .est-label { width: 42px; font-weight: bold; }
+  .est-bar-bg { flex: 1; background: #333; height: 12px; border-radius: 6px; overflow: hidden; margin: 0 8px; }
   .est-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
-  .est-val { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+  .est-val { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
   .s56 { background: #ff5252; }
 
-  .prob-text { font-size: 13px; color: #eee; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .prob-text { font-size: 12px; color: #eee; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .total-bar {
+    background: #252525; border-radius: 6px; padding: 6px; margin-bottom: 8px;
+    text-align: center; font-size: 12px; color: #ddd; font-variant-numeric: tabular-nums;
+  }
 
   .btn-count {
-    border: none; border-radius: 10px; color: #fff; font-weight: bold;
+    border: none; border-radius: 8px; color: #fff; font-weight: bold;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    cursor: pointer; transition: transform 0.05s; padding: 6px;
+    cursor: pointer; transition: transform 0.05s; padding: 5px;
   }
   .btn-count:active { transform: scale(0.98); }
-  .btn-bb { background: var(--bb); height: 74px; }
-  .btn-rb { background: var(--rb); height: 74px; }
-  .btn-grape { background: var(--grape); width: 100%; height: 140px; margin-top: 8px; font-size: 20px; }
+  .btn-bb { background: var(--bb); height: 64px; }
+  .btn-cbb { background: var(--cbb); height: 64px; }
+  .btn-rb { background: var(--rb); height: 64px; }
+  .btn-crb { background: var(--crb); height: 64px; }
+  .btn-grape { background: var(--grape); width: 100%; height: 115px; margin-top: 8px; font-size: 18px; }
   .btn-grape:active { background: var(--grape-active); }
 
-  .count-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .count-row { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; }
   .count-input {
-    width: 64px; padding: 2px 4px; font-size: 19px; font-weight: bold;
+    width: 52px; padding: 2px; font-size: 17px; font-weight: bold;
     background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.4);
-    color: #fff; border-radius: 6px; text-align: center;
+    color: #fff; border-radius: 5px; text-align: center;
   }
-  .grape-input { width: 88px; font-size: 26px; padding: 4px; }
+  .grape-input { width: 84px; font-size: 24px; padding: 4px; }
 
-  .toolbar { display: flex; gap: 8px; margin-top: 10px; }
-  .btn-mode { flex: 1; padding: 12px; border: none; border-radius: 8px; background: #333; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+  .toolbar { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-mode { flex: 1; padding: 11px; border: none; border-radius: 8px; background: #333; color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; }
   .minus-on { background: #d32f2f !important; }
 </style>
 </head>
@@ -97,48 +105,81 @@
       <input type="number" id="myG" value="0" readonly style="background:#181818; color:#4caf50;">
     </div>
   </div>
+  <div class="grid-2" style="margin-top:6px;">
+    <div class="input-box">
+      <div class="label">前任者BB (途中打ち用)</div>
+      <input type="number" id="prevBB" value="0" inputmode="numeric" onfocus="this.select()" oninput="saveAndCalc()">
+    </div>
+    <div class="input-box">
+      <div class="label">前任者RB (途中打ち用)</div>
+      <input type="number" id="prevRB" value="0" inputmode="numeric" onfocus="this.select()" oninput="saveAndCalc()">
+    </div>
+  </div>
 </div>
 
 <div class="card" id="est-container">
   <div class="est-header">
-    <div class="label" style="margin:0;">設定推測期待度</div>
+    <div class="label" style="margin:0;">設定推測期待度（個人内訳＋台全体合算）</div>
     <label class="chk-label">
       <input type="checkbox" id="useGrape" checked onchange="saveAndCalc()">
-      <span>推測にぶどうを含める</span>
+      <span>ぶどうを含める</span>
     </label>
   </div>
   <div id="est-bars"></div>
 </div>
 
 <div class="card">
+  <div class="total-bar" id="total-summary">
+    台全体合算: 1 / --- (BB:0 / RB:0)
+  </div>
+
   <div class="grid-2">
-    <div class="btn-count btn-bb" onclick="tap('bb')">
+    <div class="btn-count btn-bb" onclick="tap('sbb')">
       <div class="count-row">
-        <span>BIG:</span>
-        <input type="number" id="inp-bb" class="count-input" value="0" inputmode="numeric"
-               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('bb', this.value)">
+        <span>単独BB:</span>
+        <input type="number" id="inp-sbb" class="count-input" value="0" inputmode="numeric"
+               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('sbb', this.value)">
       </div>
-      <div class="prob-text" id="prob-bb">1 / ---</div>
+      <div class="prob-text" id="prob-sbb">1 / ---</div>
     </div>
 
-    <div class="btn-count btn-rb" onclick="tap('rb')">
+    <div class="btn-count btn-cbb" onclick="tap('cbb')">
       <div class="count-row">
-        <span>REG:</span>
-        <input type="number" id="inp-rb" class="count-input" value="0" inputmode="numeric"
-               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('rb', this.value)">
+        <span>重複BB:</span>
+        <input type="number" id="inp-cbb" class="count-input" value="0" inputmode="numeric"
+               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('cbb', this.value)">
       </div>
-      <div class="prob-text" id="prob-rb">1 / ---</div>
+      <div class="prob-text" id="prob-cbb">1 / ---</div>
     </div>
   </div>
-  <div class="prob-text" style="text-align:center; margin: 8px 0;" id="prob-total">ボーナス合算: 1 / ---</div>
+
+  <div class="grid-2" style="margin-top:6px;">
+    <div class="btn-count btn-rb" onclick="tap('srb')">
+      <div class="count-row">
+        <span>単独RB:</span>
+        <input type="number" id="inp-srb" class="count-input" value="0" inputmode="numeric"
+               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('srb', this.value)">
+      </div>
+      <div class="prob-text" id="prob-srb">1 / ---</div>
+    </div>
+
+    <div class="btn-count btn-crb" onclick="tap('crb')">
+      <div class="count-row">
+        <span>重複RB:</span>
+        <input type="number" id="inp-crb" class="count-input" value="0" inputmode="numeric"
+               onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('crb', this.value)">
+      </div>
+      <div class="prob-text" id="prob-crb">1 / ---</div>
+    </div>
+  </div>
 
   <div class="btn-count btn-grape" onclick="tap('grape')">
     <div class="count-row">
-      <span>ぶどう:</span>
+      <span style="font-size:18px;">ぶどう:</span>
       <input type="number" id="inp-grape" class="count-input grape-input" value="0" inputmode="numeric"
              onclick="event.stopPropagation()" onfocus="this.select()" oninput="manualInput('grape', this.value)">
     </div>
-    <div class="prob-text" style="font-size:15px; color:#e8f5e9; margin-top:6px;" id="prob-grape">1 / ---</div>
+    <div class="prob-text" style="font-size:14px; color:#e8f5e9; margin-top:4px;" id="prob-grape">1 / ---</div>
   </div>
 
   <div class="toolbar">
@@ -146,36 +187,48 @@
   </div>
 </div>
 <script>
+// 機種別詳細スペック（分母：単独BB / チェリー重複BB / 単独RB / チェリー重複RB / ぶどう）
 const SPECS = {
   neo_im: {
-    bb: new Array(273.1, 269.7, 269.7, 259.0, 259.0, 255.0),
-    rb: new Array(439.8, 399.6, 331.0, 315.1, 255.0, 255.0),
+    sbb: new Array(402.1, 397.2, 397.2, 378.8, 378.8, 372.4),
+    cbb: new Array(851.1, 840.2, 840.2, 819.2, 819.2, 809.1),
+    srb: new Array(630.2, 574.9, 474.9, 448.9, 364.1, 364.1),
+    crb: new Array(1456.4, 1310.7, 1092.3, 1057.0, 851.1, 851.1),
     grape: new Array(6.02, 6.02, 6.02, 6.02, 6.02, 5.78)
   },
   happy_v3: {
-    bb: new Array(273.1, 270.8, 263.2, 254.0, 239.2, 226.0),
-    rb: new Array(397.2, 362.1, 332.7, 300.6, 273.1, 256.0),
+    sbb: new Array(420.1, 414.8, 402.1, 385.5, 360.1, 337.8),
+    cbb: new Array(780.2, 780.2, 762.0, 744.7, 712.4, 682.7),
+    srb: new Array(618.3, 565.0, 512.0, 461.5, 420.1, 394.8),
+    crb: new Array(1110.8, 1008.2, 949.8, 862.3, 780.2, 728.2),
     grape: new Array(6.04, 6.01, 5.98, 5.84, 5.81, 5.79)
   },
   girls_ss: {
-    bb: new Array(273.1, 270.8, 260.1, 250.1, 243.6, 226.0),
-    rb: new Array(381.0, 350.5, 316.6, 281.3, 270.8, 252.1),
+    sbb: new Array(390.1, 385.5, 368.2, 354.2, 344.9, 318.1),
+    cbb: new Array(910.2, 910.2, 885.6, 851.1, 830.0, 780.2),
+    srb: new Array(528.5, 485.5, 439.8, 390.1, 376.6, 350.5),
+    crb: new Array(1365.3, 1260.3, 1129.9, 1008.2, 963.8, 897.8),
     grape: new Array(5.98, 5.98, 5.98, 5.98, 5.88, 5.83)
   },
   gogo_3: {
-    bb: new Array(259.0, 258.0, 257.0, 254.0, 247.3, 234.9),
-    rb: new Array(354.2, 332.7, 306.2, 268.6, 247.3, 234.9),
+    sbb: new Array(368.2, 366.1, 364.1, 360.1, 350.5, 332.7),
+    cbb: new Array(873.8, 873.8, 873.8, 862.3, 840.2, 799.2),
+    srb: new Array(496.5, 468.1, 425.6, 374.5, 344.9, 327.7),
+    crb: new Array(1236.5, 1149.8, 1092.3, 949.8, 873.8, 830.0),
     grape: new Array(6.25, 6.20, 6.15, 6.07, 6.00, 5.92)
   },
   my_6: {
-    bb: new Array(273.1, 270.8, 266.4, 254.0, 240.1, 229.1),
-    rb: new Array(409.6, 385.5, 336.1, 290.0, 268.6, 229.1),
+    sbb: new Array(409.6, 404.5, 397.2, 376.6, 354.2, 336.1),
+    cbb: new Array(819.2, 819.2, 809.1, 780.2, 744.7, 720.2),
+    srb: new Array(655.4, 595.8, 496.5, 404.5, 390.1, 327.7),
+    crb: new Array(1092.3, 1092.3, 1040.2, 1024.0, 862.3, 762.0),
     grape: new Array(5.90, 5.85, 5.80, 5.78, 5.76, 5.66)
   }
 };
 
-let state = JSON.parse(localStorage.getItem('jug_app_v1')) || {
-  machine: 'neo_im', startG: 0, totalG: 0, bb: 0, rb: 0, grape: 0, useGrape: true
+let state = JSON.parse(localStorage.getItem('jug_app_v2')) || {
+  machine: 'neo_im', startG: 0, totalG: 0, prevBB: 0, prevRB: 0,
+  sbb: 0, cbb: 0, srb: 0, crb: 0, grape: 0, useGrape: true
 };
 if (!SPECS[state.machine]) state.machine = 'neo_im';
 if (typeof state.useGrape === 'undefined') state.useGrape = true;
@@ -185,6 +238,8 @@ function init() {
   document.getElementById('machine').value = state.machine;
   document.getElementById('startG').value = state.startG;
   document.getElementById('totalG').value = state.totalG;
+  document.getElementById('prevBB').value = state.prevBB || 0;
+  document.getElementById('prevRB').value = state.prevRB || 0;
   document.getElementById('useGrape').checked = state.useGrape;
   renderBarsInit();
   calcAndRender(false);
@@ -215,7 +270,7 @@ function tap(key) {
 
 function manualInput(key, val) {
   state[key] = Math.max(0, parseInt(val) || 0);
-  localStorage.setItem('jug_app_v1', JSON.stringify(state));
+  localStorage.setItem('jug_app_v2', JSON.stringify(state));
   calcAndRender(true);
 }
 
@@ -227,10 +282,13 @@ function toggleMinus() {
 }
 
 function resetData() {
-  if (confirm('データをすべて0にリセットしますか？')) {
-    state.startG = 0; state.totalG = 0; state.bb = 0; state.rb = 0; state.grape = 0;
+  if (confirm('すべてのカウントとゲーム数を0にリセットしますか？')) {
+    state.startG = 0; state.totalG = 0; state.prevBB = 0; state.prevRB = 0;
+    state.sbb = 0; state.cbb = 0; state.srb = 0; state.crb = 0; state.grape = 0;
     document.getElementById('startG').value = 0;
     document.getElementById('totalG').value = 0;
+    document.getElementById('prevBB').value = 0;
+    document.getElementById('prevRB').value = 0;
     saveAndCalc();
   }
 }
@@ -239,8 +297,10 @@ function saveAndCalc() {
   state.machine = document.getElementById('machine').value;
   state.startG = Math.max(0, parseInt(document.getElementById('startG').value) || 0);
   state.totalG = Math.max(0, parseInt(document.getElementById('totalG').value) || 0);
+  state.prevBB = Math.max(0, parseInt(document.getElementById('prevBB').value) || 0);
+  state.prevRB = Math.max(0, parseInt(document.getElementById('prevRB').value) || 0);
   state.useGrape = document.getElementById('useGrape').checked;
-  localStorage.setItem('jug_app_v1', JSON.stringify(state));
+  localStorage.setItem('jug_app_v2', JSON.stringify(state));
   calcAndRender(false);
 }
 
@@ -249,33 +309,64 @@ function calcAndRender(isManual) {
   document.getElementById('myG').value = myG;
 
   if (!isManual) {
-    document.getElementById('inp-bb').value = state.bb;
-    document.getElementById('inp-rb').value = state.rb;
+    document.getElementById('inp-sbb').value = state.sbb;
+    document.getElementById('inp-cbb').value = state.cbb;
+    document.getElementById('inp-srb').value = state.srb;
+    document.getElementById('inp-crb').value = state.crb;
     document.getElementById('inp-grape').value = state.grape;
   }
 
-  const totalB = state.bb + state.rb;
-  document.getElementById('prob-bb').textContent = state.bb !== 0 ? '1 / ' + (state.totalG / state.bb).toFixed(1) : '1 / ---';
-  document.getElementById('prob-rb').textContent = state.rb !== 0 ? '1 / ' + (state.totalG / state.rb).toFixed(1) : '1 / ---';
-  document.getElementById('prob-total').textContent = totalB !== 0 ? 'ボーナス合算: 1 / ' + (state.totalG / totalB).toFixed(1) : 'ボーナス合算: 1 / ---';
+  // 個人確率の表示（分母：個人消化G）
+  document.getElementById('prob-sbb').textContent = state.sbb !== 0 ? '1 / ' + (myG / state.sbb).toFixed(1) : '1 / ---';
+  document.getElementById('prob-cbb').textContent = state.cbb !== 0 ? '1 / ' + (myG / state.cbb).toFixed(1) : '1 / ---';
+  document.getElementById('prob-srb').textContent = state.srb !== 0 ? '1 / ' + (myG / state.srb).toFixed(1) : '1 / ---';
+  document.getElementById('prob-crb').textContent = state.crb !== 0 ? '1 / ' + (myG / state.crb).toFixed(1) : '1 / ---';
   document.getElementById('prob-grape').textContent = state.grape !== 0 ? '1 / ' + (myG / state.grape).toFixed(2) : '1 / ---';
 
+  // 台全体の合算表示（分母：現在総G）
+  const allBB = state.prevBB + state.sbb + state.cbb;
+  const allRB = state.prevRB + state.srb + state.crb;
+  const allBonus = allBB + allRB;
+  const combStr = allBonus !== 0 ? '1 / ' + (state.totalG / allBonus).toFixed(1) : '1 / ---';
+  document.getElementById('total-summary').textContent =
+    '台全体合算: ' + combStr + ' (BB:' + allBB + ' / RB:' + allRB + ')';
+
+  // 設定推測計算（多項分布対数尤度）
   const spec = SPECS[state.machine];
   let logLikelihoods = new Array();
   const settings = new Array(0, 1, 2, 3, 4, 5);
+  const myBonus = state.sbb + state.cbb + state.srb + state.crb;
+  const prevBonus = state.prevBB + state.prevRB;
 
   settings.forEach(function(s) {
     let ll = 0;
-    if (state.totalG !== 0 && Math.min(state.totalG, totalB) === totalB) {
-      const pBB = 1 / spec.bb[s];
-      const pRB = 1 / spec.rb[s];
-      const pNone = Math.max(0.0001, 1 - pBB - pRB);
-      ll += state.bb * Math.log(pBB) + state.rb * Math.log(pRB) + (state.totalG - totalB) * Math.log(pNone);
+
+    // 1. 前任者区間（打ち始めG）のボーナス尤度
+    if (state.startG !== 0 && Math.min(state.startG, prevBonus) === prevBonus) {
+      const pBB_prev = (1 / spec.sbb[s]) + (1 / spec.cbb[s]);
+      const pRB_prev = (1 / spec.srb[s]) + (1 / spec.crb[s]);
+      const pNone_prev = Math.max(0.0001, 1 - pBB_prev - pRB_prev);
+      ll += state.prevBB * Math.log(pBB_prev) + state.prevRB * Math.log(pRB_prev) + (state.startG - prevBonus) * Math.log(pNone_prev);
     }
+
+    // 2. 個人消化G区間の詳細ボーナス尤度（単独BB・重複BB・単独RB・重複RB）
+    if (myG !== 0 && Math.min(myG, myBonus) === myBonus) {
+      const pSBB = 1 / spec.sbb[s];
+      const pCBB = 1 / spec.cbb[s];
+      const pSRB = 1 / spec.srb[s];
+      const pCRB = 1 / spec.crb[s];
+      const pNone_my = Math.max(0.0001, 1 - pSBB - pCBB - pSRB - pCRB);
+      ll += state.sbb * Math.log(pSBB) + state.cbb * Math.log(pCBB) +
+            state.srb * Math.log(pSRB) + state.crb * Math.log(pCRB) +
+            (myG - myBonus) * Math.log(pNone_my);
+    }
+
+    // 3. 個人消化G区間のぶどう尤度（チェックON時）
     if (state.useGrape && myG !== 0 && Math.min(myG, state.grape) === state.grape) {
       const pGrape = 1 / spec.grape[s];
       ll += state.grape * Math.log(pGrape) + (myG - state.grape) * Math.log(1 - pGrape);
     }
+
     logLikelihoods.push(ll);
   });
 
