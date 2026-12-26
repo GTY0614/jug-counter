@@ -1,25 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ホールDB＆開店前設定推測</title>
+<style>
+  :root {
+    --bg: #121212; --card: #1e1e1e; --text: #f0f0f0;
+    --accent: #ffb300; --high: #ff5252; --blue: #29b6f6; --green: #66bb6a; --border: #333;
+  }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  body {
+    background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0; padding: 8px 6px 40px; font-size: 12px;
+  }
+  select, input {
+    background: #2c2c2c; color: #fff; border: 1px solid #444; border-radius: 4px;
+    font-size: 13px; padding: 5px 4px; text-align: center;
+  }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .tab-btn {
+    flex: 1; padding: 8px 4px; background: #262626; color: #aaa; border: 1px solid #333;
+    border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer;
+  }
+  .tab-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .top-bar { display: flex; gap: 6px; margin-bottom: 8px; }
+  .top-bar select { flex: 1; font-weight: bold; font-size: 14px; text-align: left; }
+  .btn { background: #444; color: #fff; border: none; border-radius: 5px; padding: 6px 9px; font-size: 12px; cursor: pointer; font-weight: bold; }
+  .btn-primary { background: #1976d2; }
+  .btn-danger { background: #8e0000; }
+  .card { background: var(--card); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .config-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #ccc; }
+  .config-item input[type="number"] { width: 50px; font-weight: bold; }
+  .config-item input[type="date"] { width: 125px; font-weight: bold; }
+  .summary-card {
+    background: var(--card); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+    display: flex; justify-content: space-between; font-size: 12px; border-left: 4px solid var(--accent);
+  }
+  .table-wrap { overflow-x: auto; background: var(--card); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; text-align: center; }
+  th { background: #262626; color: #bbb; font-size: 10px; padding: 6px 1px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 4px 1px; border-bottom: 1px solid #2a2a2a; vertical-align: middle; }
+  .cell-no { font-weight: bold; color: #aaa; width: 36px; font-size: 11px; }
+  .in-cnt input { width: 36px; font-weight: bold; }
+  .in-prob input { width: 46px; font-size: 12px; }
+  .cell-res { font-size: 11px; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .est-g { color: #81c784; font-weight: bold; font-size: 10px; }
+  .s56-txt { font-weight: bold; font-size: 12px; }
+  .row-high { background: rgba(255, 82, 82, 0.16); }
+  .row-mid { background: rgba(255, 179, 0, 0.10); }
+  .badge { display: inline-block; padding: 2px 4px; border-radius: 3px; font-size: 10px; font-weight: bold; }
+  .b-high { background: var(--high); color: #fff; }
+  .b-mid { background: var(--accent); color: #000; }
+  .b-blue { background: var(--blue); color: #000; }
+  .b-low { background: #333; color: #aaa; }
+  .hidden { display: none; }
+  textarea { width: 100%; height: 70px; background: #111; color: #0f0; border: 1px solid #444; border-radius: 4px; font-size: 11px; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <select id="machine" onchange="changeMachine()">
+    <option value="neo_im">ネオアイムジャグラーEX</option>
+    <option value="happy_v3">ハッピージャグラーVⅢ</option>
+    <option value="girls_ss">ジャグラーガールズSS</option>
+    <option value="gogo_3">ゴーゴージャグラー3</option>
+    <option value="my_6">マイジャグラーⅥ</option>
+  </select>
+  <button class="btn" onclick="toggleBackup()">DB管理</button>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab-input" onclick="switchTab('input')">1. 日別データ入力</button>
+  <button class="tab-btn" id="tab-predict" onclick="switchTab('predict')">2. 開店前・狙い台推測</button>
+</div>
+
+<div class="card hidden" id="backup-box">
+  <div style="font-weight:bold; margin-bottom:6px;">データベース保存・復元（ワンタッチ移行）</div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="btn btn-primary" onclick="exportAndCopy()">1. 書き出し＆コピー</button>
+    <button class="btn" style="background:#2e7d32;" onclick="pasteAndImport()">2. 貼り付けて即復元</button>
+    <button class="btn" onclick="importDB()">枠内から復元</button>
+  </div>
+  <textarea id="db-text" placeholder="自動コピー・貼り付けがうまくいかない場合は、ここに手動で貼り付けて「枠内から復元」を押してください"></textarea>
+</div>
+
+<div class="card flex-between">
+  <div class="config-item">
+    <span>設置台数:</span>
+    <input type="number" id="unitCount" min="1" max="35" value="10" inputmode="numeric" onchange="updateConfig()">
+    <span>台 (最大35)</span>
+  </div>
+  <span style="font-size:11px; color:#aaa;">※左端の台番は直接タップで変更可</span>
+</div>
+
+<div id="view-input">
+  <div class="card flex-between">
+    <div class="config-item">
+      <span>稼働日:</span>
+      <input type="date" id="targetDate" onchange="changeDate()">
+    </div>
+    <div style="display:flex; gap:4px;">
+      <button class="btn" onclick="sortByExpectation()">期待度順</button>
+      <button class="btn btn-danger" onclick="resetDayData()">当日消去</button>
+    </div>
+  </div>
+
+  <div class="summary-card" id="summary">
+    <span>機種合算: ---</span>
+    <span>設定56率50%↑: 0台</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>台番</th>
+          <th>BB回</th>
+          <th>RB回</th>
+          <th>BB率</th>
+          <th>RB率</th>
+          <th>合成率</th>
+          <th>概算G<br>最有力(％)</th>
+          <th>56率</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-input"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="view-predict" class="hidden">
+  <div class="card flex-between">
+    <div class="config-item">
+      <span>狙い方優先:</span>
+      <select id="strategy" onchange="renderPredict()">
+        <option value="balance">バランス総合（平均＋上げ＋据え）</option>
+        <option value="age">上げ狙い重視（直近凹み台・連続低設定）</option>
+        <option value="sue">据え置き重視（前日・前々日高設定）</option>
+      </select>
+    </div>
+    <span id="db-days-info" style="color:#81c784; font-weight:bold;">保存日数: 0日分</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>順位<br>台番</th>
+          <th>直近3日の推移<br><span style="font-size:9px;color:#888;">(3日前→2日前→前日)</span></th>
+          <th>過去通算<br>合算 / RB</th>
+          <th>推奨根拠</th>
+          <th>朝イチ<br>狙い度</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-predict"></tbody>
+    </table>
+  </div>
+</div>
+
 <script>
 const SPECS = {
-  neo_im: {
-    bb: new Array(273.1, 269.7, 269.7, 259.0, 259.0, 255.0),
-    rb: new Array(439.8, 399.6, 331.0, 315.1, 255.0, 255.0)
-  },
-  happy_v3: {
-    bb: new Array(273.1, 270.8, 263.2, 254.0, 239.2, 226.0),
-    rb: new Array(397.2, 362.1, 332.7, 300.6, 273.1, 256.0)
-  },
-  girls_ss: {
-    bb: new Array(273.1, 270.8, 260.1, 250.1, 243.6, 226.0),
-    rb: new Array(381.0, 350.5, 316.6, 281.3, 270.8, 252.1)
-  },
-  gogo_3: {
-    bb: new Array(259.0, 258.0, 257.0, 254.0, 247.3, 234.9),
-    rb: new Array(354.2, 332.7, 306.2, 268.6, 247.3, 234.9)
-  },
-  my_6: {
-    bb: new Array(273.1, 270.8, 266.4, 254.0, 240.1, 229.1),
-    rb: new Array(409.6, 385.5, 336.1, 290.0, 268.6, 229.1)
-  }
+  neo_im: { bb: new Array(273.1, 269.7, 269.7, 259.0, 259.0, 255.0), rb: new Array(439.8, 399.6, 331.0, 315.1, 255.0, 255.0) },
+  happy_v3: { bb: new Array(273.1, 270.8, 263.2, 254.0, 239.2, 226.0), rb: new Array(397.2, 362.1, 332.7, 300.6, 273.1, 256.0) },
+  girls_ss: { bb: new Array(273.1, 270.8, 260.1, 250.1, 243.6, 226.0), rb: new Array(381.0, 350.5, 316.6, 281.3, 270.8, 252.1) },
+  gogo_3: { bb: new Array(259.0, 258.0, 257.0, 254.0, 247.3, 234.9), rb: new Array(354.2, 332.7, 306.2, 268.6, 247.3, 234.9) },
+  my_6: { bb: new Array(273.1, 270.8, 266.4, 254.0, 240.1, 229.1), rb: new Array(409.6, 385.5, 336.1, 290.0, 268.6, 229.1) }
 };
 
 const MACHINE_KEYS = new Array('neo_im', 'happy_v3', 'girls_ss', 'gogo_3', 'my_6');
@@ -30,10 +181,7 @@ let isSorted = false;
 
 function getTodayStr() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = ('0' + (d.getMonth() + 1)).slice(-2);
-  const day = ('0' + d.getDate()).slice(-2);
-  return y + '-' + m + '-' + day;
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 }
 
 function initDB() {
@@ -66,9 +214,7 @@ function ensureDateRecord(dateStr, machine) {
   }
 }
 
-function saveDB() {
-  localStorage.setItem('jug_hall_db_v1', JSON.stringify(db));
-}
+function saveDB() { localStorage.setItem('jug_hall_db_v1', JSON.stringify(db)); }
 
 function switchTab(tab) {
   document.getElementById('tab-input').classList.toggle('active', tab === 'input');
@@ -95,15 +241,11 @@ function changeDate() {
   renderInputTable();
 }
 
-function loadConfigUI() {
-  const cfg = db.configs[currentMachine];
-  document.getElementById('unitCount').value = cfg.count;
-}
+function loadConfigUI() { document.getElementById('unitCount').value = db.configs[currentMachine].count; }
 
 function updateConfig() {
   const cfg = db.configs[currentMachine];
-  let cnt = parseInt(document.getElementById('unitCount').value) || 6;
-  cnt = Math.max(1, Math.min(35, cnt));
+  let cnt = Math.max(1, Math.min(35, parseInt(document.getElementById('unitCount').value) || 6));
   cfg.count = cnt;
   document.getElementById('unitCount').value = cnt;
   saveDB();
@@ -111,10 +253,7 @@ function updateConfig() {
   else renderPredict();
 }
 
-function onInputUnitNo(idx, val) {
-  db.configs[currentMachine].unitNos[idx] = val;
-  saveDB();
-}
+function onInputUnitNo(idx, val) { db.configs[currentMachine].unitNos[idx] = val; saveDB(); }
 
 function estimateGames(bb, rb, pbb, prb, pcomb) {
   const totalB = bb + rb;
@@ -123,8 +262,7 @@ function estimateGames(bb, rb, pbb, prb, pcomb) {
   if (bb !== 0 && pbb !== 0) candidates.push(bb * pbb);
   if (rb !== 0 && prb !== 0) candidates.push(rb * prb);
   if (candidates.length === 0) return 0;
-  const sum = candidates.reduce(function(a, b) { return a + b; }, 0);
-  return Math.round(sum / candidates.length);
+  return Math.round(candidates.reduce(function(a, b) { return a + b; }, 0) / candidates.length);
 }
 
 function calcUnitEst(machine, u) {
@@ -161,15 +299,7 @@ function calcUnitEst(machine, u) {
     if (probs[s] === Math.max(probs[s], probs[bestIdx])) bestIdx = s;
   });
 
-  return {
-    valid: true,
-    estG: estG,
-    bb: bbNum,
-    rb: rbNum,
-    bestSet: '設定' + (bestIdx + 1),
-    bestPct: probs[bestIdx],
-    s56: probs[4] + probs[5]
-  };
+  return { valid: true, estG: estG, bb: bbNum, rb: rbNum, bestSet: '設定' + (bestIdx + 1), bestPct: probs[bestIdx], s56: probs[4] + probs[5] };
 }
 
 function onInputCell(idx, field, val) {
@@ -195,21 +325,14 @@ function updateRowCalc(idx) {
   const badgeCls = !res.valid ? 'b-low' : (Math.min(res.s56, 50) === 50 ? 'b-high' : (Math.min(res.s56, 35) === 35 ? 'b-mid' : 'b-low'));
   const bestLabel = res.valid ? res.bestSet + '(' + res.bestPct.toFixed(0) + '%)' : '-';
 
-  document.getElementById('res-' + idx).innerHTML =
-    '<div class="est-g">' + gText + '</div>' +
-    '<span class="badge ' + badgeCls + '">' + bestLabel + '</span>';
+  document.getElementById('res-' + idx).innerHTML = '<div class="est-g">' + gText + '</div><span class="badge ' + badgeCls + '">' + bestLabel + '</span>';
 
   const s56El = document.getElementById('s56-' + idx);
   s56El.textContent = res.valid ? res.s56.toFixed(1) + '%' : '---';
-  if (!res.valid) {
-    s56El.style.color = '#aaa';
-  } else if (Math.min(res.s56, 50) === 50) {
-    s56El.style.color = '#ff5252';
-  } else if (Math.min(res.s56, 35) === 35) {
-    s56El.style.color = '#ffb300';
-  } else {
-    s56El.style.color = '#f0f0f0';
-  }
+  if (!res.valid) s56El.style.color = '#aaa';
+  else if (Math.min(res.s56, 50) === 50) s56El.style.color = '#ff5252';
+  else if (Math.min(res.s56, 35) === 35) s56El.style.color = '#ffb300';
+  else s56El.style.color = '#f0f0f0';
 }
 
 function renderInputTable() {
@@ -218,9 +341,7 @@ function renderInputTable() {
   let targetUnits = units.slice(0, cfg.count);
 
   if (isSorted) {
-    targetUnits.sort(function(a, b) {
-      return calcUnitEst(currentMachine, b).s56 - calcUnitEst(currentMachine, a).s56;
-    });
+    targetUnits.sort(function(a, b) { return calcUnitEst(currentMachine, b).s56 - calcUnitEst(currentMachine, a).s56; });
   }
 
   let html = '';
@@ -261,290 +382,16 @@ function updateSummary() {
     '<span>設定56率50%↑: <b style="color:#ff5252;">' + highCnt + '台</b></span>';
 }
 
-function sortByExpectation() {
-  isSorted = !isSorted;
-  renderInputTable();
-}
+function sortByExpectation() { isSorted = !isSorted; renderInputTable(); }
 
 function resetDayData() {
   if (confirm(currentDate + ' のデータを消去しますか？')) {
-    const units = db.records[currentDate][currentMachine];
-    units.forEach(function(u) { u.bb = ''; u.rb = ''; u.pbb = ''; u.prb = ''; u.pcomb = ''; });
-<script>
-const SPECS = {
-  neo_im: {
-    bb: new Array(273.1, 269.7, 269.7, 259.0, 259.0, 255.0),
-    rb: new Array(439.8, 399.6, 331.0, 315.1, 255.0, 255.0)
-  },
-  happy_v3: {
-    bb: new Array(273.1, 270.8, 263.2, 254.0, 239.2, 226.0),
-    rb: new Array(397.2, 362.1, 332.7, 300.6, 273.1, 256.0)
-  },
-  girls_ss: {
-    bb: new Array(273.1, 270.8, 260.1, 250.1, 243.6, 226.0),
-    rb: new Array(381.0, 350.5, 316.6, 281.3, 270.8, 252.1)
-  },
-  gogo_3: {
-    bb: new Array(259.0, 258.0, 257.0, 254.0, 247.3, 234.9),
-    rb: new Array(354.2, 332.7, 306.2, 268.6, 247.3, 234.9)
-  },
-  my_6: {
-    bb: new Array(273.1, 270.8, 266.4, 254.0, 240.1, 229.1),
-    rb: new Array(409.6, 385.5, 336.1, 290.0, 268.6, 229.1)
-  }
-};
-
-const MACHINE_KEYS = new Array('neo_im', 'happy_v3', 'girls_ss', 'gogo_3', 'my_6');
-let db = JSON.parse(localStorage.getItem('jug_hall_db_v1')) || { configs: {}, records: {} };
-let currentMachine = 'neo_im';
-let currentDate = '';
-let isSorted = false;
-
-function getTodayStr() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = ('0' + (d.getMonth() + 1)).slice(-2);
-  const day = ('0' + d.getDate()).slice(-2);
-  return y + '-' + m + '-' + day;
-}
-
-function initDB() {
-  MACHINE_KEYS.forEach(function(m) {
-    if (!db.configs[m]) {
-      let defaultNos = new Array();
-      for (let i = 0; i !== 35; i++) defaultNos.push(i + 1);
-      db.configs[m] = { count: 10, unitNos: defaultNos };
-    } else if (!db.configs[m].unitNos) {
-      let defaultNos = new Array();
-      const st = db.configs[m].startNo || 1;
-      for (let i = 0; i !== 35; i++) defaultNos.push(st + i);
-      db.configs[m].unitNos = defaultNos;
-    }
-  });
-  currentDate = getTodayStr();
-  document.getElementById('targetDate').value = currentDate;
-  ensureDateRecord(currentDate, currentMachine);
-  saveDB();
-}
-
-function ensureDateRecord(dateStr, machine) {
-  if (!db.records[dateStr]) db.records[dateStr] = {};
-  if (!db.records[dateStr][machine]) {
-    let units = new Array();
-    for (let i = 0; i !== 35; i++) {
-      units.push({ idx: i, bb: '', rb: '', pbb: '', prb: '', pcomb: '' });
-    }
-    db.records[dateStr][machine] = units;
-  }
-}
-
-function saveDB() {
-  localStorage.setItem('jug_hall_db_v1', JSON.stringify(db));
-}
-
-function switchTab(tab) {
-  document.getElementById('tab-input').classList.toggle('active', tab === 'input');
-  document.getElementById('tab-predict').classList.toggle('active', tab === 'predict');
-  document.getElementById('view-input').classList.toggle('hidden', tab !== 'input');
-  document.getElementById('view-predict').classList.toggle('hidden', tab !== 'predict');
-  if (tab === 'predict') renderPredict();
-  else renderInputTable();
-}
-
-function changeMachine() {
-  currentMachine = document.getElementById('machine').value;
-  isSorted = false;
-  ensureDateRecord(currentDate, currentMachine);
-  loadConfigUI();
-  if (!document.getElementById('view-input').classList.contains('hidden')) renderInputTable();
-  else renderPredict();
-}
-
-function changeDate() {
-  currentDate = document.getElementById('targetDate').value || getTodayStr();
-  ensureDateRecord(currentDate, currentMachine);
-  saveDB();
-  renderInputTable();
-}
-
-function loadConfigUI() {
-  const cfg = db.configs[currentMachine];
-  document.getElementById('unitCount').value = cfg.count;
-}
-
-function updateConfig() {
-  const cfg = db.configs[currentMachine];
-  let cnt = parseInt(document.getElementById('unitCount').value) || 6;
-  cnt = Math.max(1, Math.min(35, cnt));
-  cfg.count = cnt;
-  document.getElementById('unitCount').value = cnt;
-  saveDB();
-  if (!document.getElementById('view-input').classList.contains('hidden')) renderInputTable();
-  else renderPredict();
-}
-
-function onInputUnitNo(idx, val) {
-  db.configs[currentMachine].unitNos[idx] = val;
-  saveDB();
-}
-function estimateGames(bb, rb, pbb, prb, pcomb) {
-  const totalB = bb + rb;
-  if (totalB !== 0 && pcomb !== 0) return Math.round(totalB * pcomb);
-  let candidates = new Array();
-  if (bb !== 0 && pbb !== 0) candidates.push(bb * pbb);
-  if (rb !== 0 && prb !== 0) candidates.push(rb * prb);
-  if (candidates.length === 0) return 0;
-  const sum = candidates.reduce(function(a, b) { return a + b; }, 0);
-  return Math.round(sum / candidates.length);
-}
-
-function calcUnitEst(machine, u) {
-  const bbNum = parseInt(u.bb) || 0;
-  const rbNum = parseInt(u.rb) || 0;
-  const pbbNum = parseFloat(u.pbb) || 0;
-  const prbNum = parseFloat(u.prb) || 0;
-  const pcombNum = parseFloat(u.pcomb) || 0;
-  const totalB = bbNum + rbNum;
-  const estG = estimateGames(bbNum, rbNum, pbbNum, prbNum, pcombNum);
-
-  if (estG === 0 || Math.min(estG, totalB) !== totalB) {
-    return { valid: false, estG: estG, bb: bbNum, rb: rbNum, bestSet: '-', bestPct: 0, s56: 0 };
-  }
-
-  const spec = SPECS[machine];
-  let lls = new Array();
-  const settings = new Array(0, 1, 2, 3, 4, 5);
-
-  settings.forEach(function(s) {
-    const pBB = 1 / spec.bb[s];
-    const pRB = 1 / spec.rb[s];
-    const pNone = Math.max(0.0001, 1 - pBB - pRB);
-    lls.push(bbNum * Math.log(pBB) + rbNum * Math.log(pRB) + (estG - totalB) * Math.log(pNone));
-  });
-
-  const maxLL = Math.max.apply(null, lls);
-  const exps = lls.map(function(ll) { return Math.exp(ll - maxLL); });
-  const sumExp = exps.reduce(function(a, b) { return a + b; }, 0);
-  const probs = exps.map(function(e) { return (e / sumExp) * 100; });
-
-  let bestIdx = 0;
-  settings.forEach(function(s) {
-    if (probs[s] === Math.max(probs[s], probs[bestIdx])) bestIdx = s;
-  });
-
-  return {
-    valid: true,
-    estG: estG,
-    bb: bbNum,
-    rb: rbNum,
-    bestSet: '設定' + (bestIdx + 1),
-    bestPct: probs[bestIdx],
-    s56: probs[4] + probs[5]
-  };
-}
-
-function onInputCell(idx, field, val) {
-  db.records[currentDate][currentMachine][idx][field] = val;
-  saveDB();
-  updateRowCalc(idx);
-  updateSummary();
-}
-
-function updateRowCalc(idx) {
-  const u = db.records[currentDate][currentMachine][idx];
-  const res = calcUnitEst(currentMachine, u);
-  const row = document.getElementById('row-' + idx);
-  if (!row) return;
-
-  row.className = '';
-  if (res.valid) {
-    if (Math.min(res.s56, 50) === 50) row.className = 'row-high';
-    else if (Math.min(res.s56, 35) === 35) row.className = 'row-mid';
-  }
-
-  const gText = res.estG !== 0 ? res.estG + 'G' : '---';
-  const badgeCls = !res.valid ? 'b-low' : (Math.min(res.s56, 50) === 50 ? 'b-high' : (Math.min(res.s56, 35) === 35 ? 'b-mid' : 'b-low'));
-  const bestLabel = res.valid ? res.bestSet + '(' + res.bestPct.toFixed(0) + '%)' : '-';
-
-  document.getElementById('res-' + idx).innerHTML =
-    '<div class="est-g">' + gText + '</div>' +
-    '<span class="badge ' + badgeCls + '">' + bestLabel + '</span>';
-
-  const s56El = document.getElementById('s56-' + idx);
-  s56El.textContent = res.valid ? res.s56.toFixed(1) + '%' : '---';
-  if (!res.valid) {
-    s56El.style.color = '#aaa';
-  } else if (Math.min(res.s56, 50) === 50) {
-    s56El.style.color = '#ff5252';
-  } else if (Math.min(res.s56, 35) === 35) {
-    s56El.style.color = '#ffb300';
-  } else {
-    s56El.style.color = '#f0f0f0';
-  }
-}
-
-function renderInputTable() {
-  const cfg = db.configs[currentMachine];
-  const units = db.records[currentDate][currentMachine];
-  let targetUnits = units.slice(0, cfg.count);
-
-  if (isSorted) {
-    targetUnits.sort(function(a, b) {
-      return calcUnitEst(currentMachine, b).s56 - calcUnitEst(currentMachine, a).s56;
-    });
-  }
-
-  let html = '';
-  targetUnits.forEach(function(u) {
-    const unitNo = cfg.unitNos[u.idx];
-    html += '<tr id="row-' + u.idx + '">' +
-      '<td class="in-cnt"><input type="number" inputmode="numeric" style="width:42px;color:#ffb300;" value="' + unitNo + '" onfocus="this.select()" oninput="onInputUnitNo(' + u.idx + ',this.value)"></td>' +
-      '<td class="in-cnt"><input type="number" inputmode="numeric" value="' + u.bb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'bb\',this.value)"></td>' +
-      '<td class="in-cnt"><input type="number" inputmode="numeric" value="' + u.rb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'rb\',this.value)"></td>' +
-      '<td class="in-prob"><input type="number" step="any" inputmode="decimal" value="' + u.pbb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'pbb\',this.value)"></td>' +
-      '<td class="in-prob"><input type="number" step="any" inputmode="decimal" value="' + u.prb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'prb\',this.value)"></td>' +
-      '<td class="in-prob"><input type="number" step="any" inputmode="decimal" value="' + u.pcomb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'pcomb\',this.value)"></td>' +
-      '<td class="cell-res" id="res-' + u.idx + '"><div class="est-g">---</div><span class="badge b-low">-</span></td>' +
-      '<td class="s56-txt" id="s56-' + u.idx + '">---</td>' +
-      '</tr>';
-  });
-
-  document.getElementById('tbody-input').innerHTML = html;
-  targetUnits.forEach(function(u) { updateRowCalc(u.idx); });
-  updateSummary();
-}
-
-function updateSummary() {
-  const cfg = db.configs[currentMachine];
-  const units = db.records[currentDate][currentMachine];
-  let sumG = 0, sumBB = 0, sumRB = 0, highCnt = 0;
-
-  for (let i = 0; i !== cfg.count; i++) {
-    const res = calcUnitEst(currentMachine, units[i]);
-    sumG += res.estG; sumBB += res.bb; sumRB += res.rb;
-    if (res.valid && Math.min(res.s56, 50) === 50) highCnt++;
-  }
-
-  const totalB = sumBB + sumRB;
-  const totalComb = totalB !== 0 ? '1/' + (sumG / totalB).toFixed(1) : '---';
-  document.getElementById('summary').innerHTML =
-    '<span>機種合算: <b>' + totalComb + '</b> (約' + sumG + 'G)</span>' +
-    '<span>設定56率50%↑: <b style="color:#ff5252;">' + highCnt + '台</b></span>';
-}
-
-function sortByExpectation() {
-  isSorted = !isSorted;
-  renderInputTable();
-}
-
-function resetDayData() {
-  if (confirm(currentDate + ' のデータを消去しますか？')) {
-    const units = db.records[currentDate][currentMachine];
-    units.forEach(function(u) { u.bb = ''; u.rb = ''; u.pbb = ''; u.prb = ''; u.pcomb = ''; });
+    db.records[currentDate][currentMachine].forEach(function(u) { u.bb = ''; u.rb = ''; u.pbb = ''; u.prb = ''; u.pcomb = ''; });
     saveDB();
     renderInputTable();
   }
 }
+
 function renderPredict() {
   const cfg = db.configs[currentMachine];
   const strategy = document.getElementById('strategy').value;
@@ -571,9 +418,7 @@ function renderPredict() {
     validDates.forEach(function(d) {
       const res = calcUnitEst(currentMachine, db.records[d][currentMachine][idx]);
       if (res.valid) {
-        totalG += res.estG;
-        totalBB += res.bb;
-        totalRB += res.rb;
+        totalG += res.estG; totalBB += res.bb; totalRB += res.rb;
         s56History.push(res.s56);
       } else {
         s56History.push(null);
@@ -595,45 +440,20 @@ function renderPredict() {
 
     if (strategy === 'age') {
       if (lastDay !== null && Math.max(lastDay, 20) === 20) {
-        score += 35;
-        reason = '前日凹み上げ狙い';
-        badgeCls = 'b-blue';
-        if (prevDay !== null && Math.max(prevDay, 20) === 20) {
-          score += 20;
-          reason = '2日連続凹み大本命';
-        }
+        score += 35; reason = '前日凹み上げ狙い'; badgeCls = 'b-blue';
+        if (prevDay !== null && Math.max(prevDay, 20) === 20) { score += 20; reason = '2日連続凹み大本命'; }
       }
     } else if (strategy === 'sue') {
-      if (lastDay !== null && Math.min(lastDay, 50) === 50) {
-        score += 45;
-        reason = '前日高設定据え狙い';
-        badgeCls = 'b-high';
-      }
+      if (lastDay !== null && Math.min(lastDay, 50) === 50) { score += 45; reason = '前日高設定据え狙い'; badgeCls = 'b-high'; }
     } else {
-      if (lastDay !== null && Math.min(lastDay, 55) === 55) {
-        score += 30;
-        reason = '前日好調・据え候補';
-        badgeCls = 'b-high';
-      } else if (lastDay !== null && Math.max(lastDay, 18) === 18 && Math.min(baseS56, 30) === 30) {
-        score += 32;
-        reason = 'ベース高・上げ反発';
-        badgeCls = 'b-blue';
-      } else if (Math.min(baseS56, 45) === 45) {
-        score += 20;
-        reason = '通算高設定ベース';
-        badgeCls = 'b-mid';
-      }
+      if (lastDay !== null && Math.min(lastDay, 55) === 55) { score += 30; reason = '前日好調・据え候補'; badgeCls = 'b-high'; }
+      else if (lastDay !== null && Math.max(lastDay, 18) === 18 && Math.min(baseS56, 30) === 30) { score += 32; reason = 'ベース高・上げ反発'; badgeCls = 'b-blue'; }
+      else if (Math.min(baseS56, 45) === 45) { score += 20; reason = '通算高設定ベース'; badgeCls = 'b-mid'; }
     }
 
     analysisList.push({
-      unitNo: cfg.unitNos[idx],
-      recent3: recent3,
-      totalG: totalG,
-      totalB: totalBB + totalRB,
-      totalRB: totalRB,
-      reason: reason,
-      badgeCls: badgeCls,
-      score: Math.min(99.9, Math.max(0, score))
+      unitNo: cfg.unitNos[idx], recent3: recent3, totalG: totalG, totalB: totalBB + totalRB, totalRB: totalRB,
+      reason: reason, badgeCls: badgeCls, score: Math.min(99.9, Math.max(0, score))
     });
   }
 
@@ -641,16 +461,11 @@ function renderPredict() {
 
   let html = '';
   analysisList.forEach(function(item, rank) {
-    let trendHtml = '';
-    if (item.recent3.length === 0) {
-      trendHtml = 'データなし';
-    } else {
-      trendHtml = item.recent3.map(function(v) {
-        if (v === null) return '-';
-        const col = Math.min(v, 50) === 50 ? '#ff5252' : (Math.max(v, 20) === 20 ? '#64b5f6' : '#ccc');
-        return '<span style="color:' + col + ';font-weight:bold;">' + Math.round(v) + '%</span>';
-      }).join(' → ');
-    }
+    let trendHtml = item.recent3.length === 0 ? 'データなし' : item.recent3.map(function(v) {
+      if (v === null) return '-';
+      const col = Math.min(v, 50) === 50 ? '#ff5252' : (Math.max(v, 20) === 20 ? '#64b5f6' : '#ccc');
+      return '<span style="color:' + col + ';font-weight:bold;">' + Math.round(v) + '%</span>';
+    }).join(' → ');
 
     const combTxt = item.totalB !== 0 ? '1/' + (item.totalG / item.totalB).toFixed(1) : '---';
     const rbTxt = item.totalRB !== 0 ? '1/' + (item.totalG / item.totalRB).toFixed(1) : '---';
@@ -667,71 +482,45 @@ function renderPredict() {
 
   document.getElementById('tbody-predict').innerHTML = html;
 }
-function toggleBackup() {
-  document.getElementById('backup-box').classList.toggle('hidden');
-}
+
+function toggleBackup() { document.getElementById('backup-box').classList.toggle('hidden'); }
 
 function exportAndCopy() {
   const jsonStr = JSON.stringify(db);
   const area = document.getElementById('db-text');
   area.value = jsonStr;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(jsonStr).then(function() {
-      alert('全データをクリップボードにコピーしました！');
-    }).catch(function() {
-      area.select();
-      document.execCommand('copy');
-      alert('全データをコピーしました！');
-    });
+    navigator.clipboard.writeText(jsonStr).then(function() { alert('全データをクリップボードにコピーしました！'); })
+      .catch(function() { area.select(); document.execCommand('copy'); alert('全データをコピーしました！'); });
   } else {
-    area.select();
-    document.execCommand('copy');
-    alert('全データをコピーしました！');
+    area.select(); document.execCommand('copy'); alert('全データをコピーしました！');
   }
 }
 
 function applyJsonData(rawTxt) {
   const txt = (rawTxt || '').trim();
-  if (!txt) {
-    alert('データが空です。');
-    return;
-  }
+  if (!txt) { alert('データが空です。'); return; }
   try {
-    const startIdx = txt.indexOf('{');
-    const endIdx = txt.lastIndexOf('}');
-    const cleanTxt = (startIdx !== -1 && endIdx !== -1) ? txt.slice(startIdx, endIdx + 1) : txt;
+    const s = txt.indexOf('{'), e = txt.lastIndexOf('}');
+    const cleanTxt = (s !== -1 && e !== -1) ? txt.slice(s, e + 1) : txt;
     const parsed = JSON.parse(cleanTxt);
     if (parsed && parsed.configs && parsed.records) {
-      db = parsed;
-      saveDB();
-      loadConfigUI();
+      db = parsed; saveDB(); loadConfigUI();
       if (!document.getElementById('view-input').classList.contains('hidden')) renderInputTable();
       else renderPredict();
       alert('データベースを正常に復元しました！');
-    } else {
-      alert('データ構造が一致しません。');
-    }
-  } catch (e) {
-    alert('データの読み込みに失敗しました。');
-  }
+    } else { alert('データ構造が一致しません。'); }
+  } catch (err) { alert('データの読み込みに失敗しました。'); }
 }
 
 function pasteAndImport() {
   if (navigator.clipboard && navigator.clipboard.readText) {
-    navigator.clipboard.readText().then(function(clipText) {
-      document.getElementById('db-text').value = clipText;
-      applyJsonData(clipText);
-    }).catch(function() {
-      alert('下の枠内に手動でペーストして「枠内から復元」を押してください。');
-    });
-  } else {
-    alert('下の枠内に手動でペーストして「枠内から復元」を押してください。');
-  }
+    navigator.clipboard.readText().then(function(t) { document.getElementById('db-text').value = t; applyJsonData(t); })
+      .catch(function() { alert('下の枠内に手動でペーストして「枠内から復元」を押してください。'); });
+  } else { alert('下の枠内に手動でペーストして「枠内から復元」を押してください。'); }
 }
 
-function importDB() {
-  applyJsonData(document.getElementById('db-text').value);
-}
+function importDB() { applyJsonData(document.getElementById('db-text').value); }
 
 initDB();
 loadConfigUI();
@@ -739,3 +528,4 @@ renderInputTable();
 </script>
 </body>
 </html>
+
