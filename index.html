@@ -47,8 +47,8 @@
 
   .prob-text { font-size: 12px; color: #eee; margin-top: 3px; font-variant-numeric: tabular-nums; }
   .total-bar {
-    background: #252525; border-radius: 6px; padding: 6px; margin-bottom: 8px;
-    text-align: center; font-size: 12px; color: #ddd; font-variant-numeric: tabular-nums;
+    background: #252525; border-radius: 6px; padding: 7px; margin-bottom: 8px;
+    text-align: center; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums;
   }
 
   .btn-count {
@@ -130,7 +130,8 @@
 
 <div class="card">
   <div class="total-bar" id="total-summary">
-    台全体合算: 1 / --- (BB:0 / RB:0)
+    <div>台合算: <b>1/---</b></div>
+    <div style="font-size:11px; color:#ccc; margin-top:2px;">BB: 0回 (1/---) ／ RB: 0回 (1/---)</div>
   </div>
 
   <div class="grid-2">
@@ -187,7 +188,6 @@
   </div>
 </div>
 <script>
-// 機種別詳細スペック（分母：単独BB / チェリー重複BB / 単独RB / チェリー重複RB / ぶどう）
 const SPECS = {
   neo_im: {
     sbb: new Array(402.1, 397.2, 397.2, 378.8, 378.8, 372.4),
@@ -303,7 +303,6 @@ function saveAndCalc() {
   localStorage.setItem('jug_app_v2', JSON.stringify(state));
   calcAndRender(false);
 }
-
 function calcAndRender(isManual) {
   const myG = Math.max(0, state.totalG - state.startG);
   document.getElementById('myG').value = myG;
@@ -316,22 +315,25 @@ function calcAndRender(isManual) {
     document.getElementById('inp-grape').value = state.grape;
   }
 
-  // 個人確率の表示（分母：個人消化G）
   document.getElementById('prob-sbb').textContent = state.sbb !== 0 ? '1 / ' + (myG / state.sbb).toFixed(1) : '1 / ---';
   document.getElementById('prob-cbb').textContent = state.cbb !== 0 ? '1 / ' + (myG / state.cbb).toFixed(1) : '1 / ---';
   document.getElementById('prob-srb').textContent = state.srb !== 0 ? '1 / ' + (myG / state.srb).toFixed(1) : '1 / ---';
   document.getElementById('prob-crb').textContent = state.crb !== 0 ? '1 / ' + (myG / state.crb).toFixed(1) : '1 / ---';
   document.getElementById('prob-grape').textContent = state.grape !== 0 ? '1 / ' + (myG / state.grape).toFixed(2) : '1 / ---';
 
-  // 台全体の合算表示（分母：現在総G）
   const allBB = state.prevBB + state.sbb + state.cbb;
   const allRB = state.prevRB + state.srb + state.crb;
   const allBonus = allBB + allRB;
-  const combStr = allBonus !== 0 ? '1 / ' + (state.totalG / allBonus).toFixed(1) : '1 / ---';
-  document.getElementById('total-summary').textContent =
-    '台全体合算: ' + combStr + ' (BB:' + allBB + ' / RB:' + allRB + ')';
+  const bbProbStr = allBB !== 0 ? '1/' + (state.totalG / allBB).toFixed(1) : '1/---';
+  const rbProbStr = allRB !== 0 ? '1/' + (state.totalG / allRB).toFixed(1) : '1/---';
+  const combStr = allBonus !== 0 ? '1/' + (state.totalG / allBonus).toFixed(1) : '1/---';
 
-  // 設定推測計算（多項分布対数尤度）
+  document.getElementById('total-summary').innerHTML =
+    '<div>台合算: <b>' + combStr + '</b></div>' +
+    '<div style="font-size:11px; color:#ccc; margin-top:2px;">' +
+    'BB: ' + allBB + '回 (<b>' + bbProbStr + '</b>) ／ RB: ' + allRB + '回 (<b>' + rbProbStr + '</b>)' +
+    '</div>';
+
   const spec = SPECS[state.machine];
   let logLikelihoods = new Array();
   const settings = new Array(0, 1, 2, 3, 4, 5);
@@ -341,7 +343,6 @@ function calcAndRender(isManual) {
   settings.forEach(function(s) {
     let ll = 0;
 
-    // 1. 前任者区間（打ち始めG）のボーナス尤度
     if (state.startG !== 0 && Math.min(state.startG, prevBonus) === prevBonus) {
       const pBB_prev = (1 / spec.sbb[s]) + (1 / spec.cbb[s]);
       const pRB_prev = (1 / spec.srb[s]) + (1 / spec.crb[s]);
@@ -349,7 +350,6 @@ function calcAndRender(isManual) {
       ll += state.prevBB * Math.log(pBB_prev) + state.prevRB * Math.log(pRB_prev) + (state.startG - prevBonus) * Math.log(pNone_prev);
     }
 
-    // 2. 個人消化G区間の詳細ボーナス尤度（単独BB・重複BB・単独RB・重複RB）
     if (myG !== 0 && Math.min(myG, myBonus) === myBonus) {
       const pSBB = 1 / spec.sbb[s];
       const pCBB = 1 / spec.cbb[s];
@@ -361,7 +361,6 @@ function calcAndRender(isManual) {
             (myG - myBonus) * Math.log(pNone_my);
     }
 
-    // 3. 個人消化G区間のぶどう尤度（チェックON時）
     if (state.useGrape && myG !== 0 && Math.min(myG, state.grape) === state.grape) {
       const pGrape = 1 / spec.grape[s];
       ll += state.grape * Math.log(pGrape) + (myG - state.grape) * Math.log(1 - pGrape);
