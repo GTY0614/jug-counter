@@ -43,17 +43,17 @@
   }
   .table-wrap { overflow-x: auto; background: var(--card); border-radius: 8px; }
   table { width: 100%; border-collapse: collapse; text-align: center; }
-  th { background: #262626; color: #bbb; font-size: 10px; padding: 6px 2px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 5px 2px; border-bottom: 1px solid #2a2a2a; vertical-align: middle; }
+  th { background: #262626; color: #bbb; font-size: 10px; padding: 6px 1px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 4px 1px; border-bottom: 1px solid #2a2a2a; vertical-align: middle; }
   .cell-no { font-weight: bold; color: #aaa; width: 36px; font-size: 11px; }
-  .in-cnt input { width: 38px; font-weight: bold; }
-  .in-prob input { width: 48px; font-size: 12px; }
+  .in-cnt input { width: 36px; font-weight: bold; }
+  .in-prob input { width: 46px; font-size: 12px; }
   .cell-res { font-size: 11px; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .est-g { color: #81c784; font-weight: bold; font-size: 11px; }
+  .est-g { color: #81c784; font-weight: bold; font-size: 10px; }
   .s56-txt { font-weight: bold; font-size: 12px; }
   .row-high { background: rgba(255, 82, 82, 0.16); }
   .row-mid { background: rgba(255, 179, 0, 0.10); }
-  .badge { display: inline-block; padding: 2px 5px; border-radius: 3px; font-size: 10px; font-weight: bold; }
+  .badge { display: inline-block; padding: 2px 4px; border-radius: 3px; font-size: 10px; font-weight: bold; }
   .b-high { background: var(--high); color: #fff; }
   .b-mid { background: var(--accent); color: #000; }
   .b-blue { background: var(--blue); color: #000; }
@@ -62,7 +62,6 @@
   textarea { width: 100%; height: 70px; background: #111; color: #0f0; border: 1px solid #444; border-radius: 4px; font-size: 11px; margin-top: 6px; }
 </style>
 </head>
-
 <body>
 
 <div class="top-bar">
@@ -95,7 +94,7 @@
   <div class="config-item">
     <span>設置台数:</span>
     <input type="number" id="unitCount" min="1" max="35" value="10" inputmode="numeric" onchange="updateConfig()">
-    <span>台 (最大35台)</span>
+    <span>台 (最大35)</span>
   </div>
   <span style="font-size:11px; color:#aaa;">※左端の台番は直接タップで変更可</span>
 </div>
@@ -127,7 +126,7 @@
           <th>BB率</th>
           <th>RB率</th>
           <th>合成率</th>
-          <th>概算G<br>最有力</th>
+          <th>概算G<br>最有力(％)</th>
           <th>56率</th>
         </tr>
       </thead>
@@ -164,11 +163,6 @@
     </table>
   </div>
 </div>
-
-
-
-
-
 <script>
 const SPECS = {
   neo_im: {
@@ -287,7 +281,6 @@ function onInputUnitNo(idx, val) {
   saveDB();
 }
 
-
 function estimateGames(bb, rb, pbb, prb, pcomb) {
   const totalB = bb + rb;
   if (totalB !== 0 && pcomb !== 0) return Math.round(totalB * pcomb);
@@ -309,7 +302,7 @@ function calcUnitEst(machine, u) {
   const estG = estimateGames(bbNum, rbNum, pbbNum, prbNum, pcombNum);
 
   if (estG === 0 || Math.min(estG, totalB) !== totalB) {
-    return { valid: false, estG: estG, bb: bbNum, rb: rbNum, bestSet: '-', s56: 0 };
+    return { valid: false, estG: estG, bb: bbNum, rb: rbNum, bestSet: '-', bestPct: 0, s56: 0 };
   }
 
   const spec = SPECS[machine];
@@ -339,6 +332,7 @@ function calcUnitEst(machine, u) {
     bb: bbNum,
     rb: rbNum,
     bestSet: '設定' + (bestIdx + 1),
+    bestPct: probs[bestIdx],
     s56: probs[4] + probs[5]
   };
 }
@@ -364,8 +358,11 @@ function updateRowCalc(idx) {
 
   const gText = res.estG !== 0 ? res.estG + 'G' : '---';
   const badgeCls = !res.valid ? 'b-low' : (Math.min(res.s56, 50) === 50 ? 'b-high' : (Math.min(res.s56, 35) === 35 ? 'b-mid' : 'b-low'));
+  const bestLabel = res.valid ? res.bestSet + '(' + res.bestPct.toFixed(0) + '%)' : '-';
+
   document.getElementById('res-' + idx).innerHTML =
-    '<div class="est-g">' + gText + '</div><span class="badge ' + badgeCls + '">' + res.bestSet + '</span>';
+    '<div class="est-g">' + gText + '</div>' +
+    '<span class="badge ' + badgeCls + '">' + bestLabel + '</span>';
   document.getElementById('s56-' + idx).textContent = res.valid ? res.s56.toFixed(1) + '%' : '---';
 }
 
@@ -384,7 +381,7 @@ function renderInputTable() {
   targetUnits.forEach(function(u) {
     const unitNo = cfg.unitNos[u.idx];
     html += '<tr id="row-' + u.idx + '">' +
-      '<td class="in-cnt"><input type="number" inputmode="numeric" style="width:44px;color:#ffb300;" value="' + unitNo + '" onfocus="this.select()" oninput="onInputUnitNo(' + u.idx + ',this.value)"></td>' +
+      '<td class="in-cnt"><input type="number" inputmode="numeric" style="width:42px;color:#ffb300;" value="' + unitNo + '" onfocus="this.select()" oninput="onInputUnitNo(' + u.idx + ',this.value)"></td>' +
       '<td class="in-cnt"><input type="number" inputmode="numeric" value="' + u.bb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'bb\',this.value)"></td>' +
       '<td class="in-cnt"><input type="number" inputmode="numeric" value="' + u.rb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'rb\',this.value)"></td>' +
       '<td class="in-prob"><input type="number" step="any" inputmode="decimal" value="' + u.pbb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'pbb\',this.value)"></td>' +
@@ -431,8 +428,6 @@ function resetDayData() {
     renderInputTable();
   }
 }
-
-
 function renderPredict() {
   const cfg = db.configs[currentMachine];
   const strategy = document.getElementById('strategy').value;
@@ -628,4 +623,3 @@ renderInputTable();
 </script>
 </body>
 </html>
-
