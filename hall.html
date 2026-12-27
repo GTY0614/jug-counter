@@ -39,18 +39,19 @@
   .config-item input[type="date"] { width: 125px; font-weight: bold; }
   .summary-card {
     background: var(--card); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
-    display: flex; justify-content: space-between; font-size: 12px; border-left: 4px solid var(--accent);
+    display: flex; justify-content: space-between; font-size: 11px; border-left: 4px solid var(--accent);
   }
   .table-wrap { overflow-x: auto; background: var(--card); border-radius: 8px; }
   table { width: 100%; border-collapse: collapse; text-align: center; }
   th { background: #262626; color: #bbb; font-size: 10px; padding: 6px 1px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: 4px 1px; border-bottom: 1px solid #2a2a2a; vertical-align: middle; }
   .cell-no { font-weight: bold; color: #aaa; width: 36px; font-size: 11px; }
-  .in-cnt input { width: 36px; font-weight: bold; }
-  .in-prob input { width: 46px; font-size: 12px; }
+  .in-cnt input { width: 35px; font-weight: bold; }
+  .in-prob input { width: 45px; font-size: 12px; }
   .cell-res { font-size: 11px; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .est-g { color: #81c784; font-weight: bold; font-size: 10px; }
-  .s56-txt { font-weight: bold; font-size: 12px; }
+  .est-g { color: #ccc; font-weight: bold; font-size: 10px; }
+  .s56-txt { font-weight: bold; font-size: 11px; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .diff-txt { font-size: 10px; font-weight: bold; }
   .row-high { background: rgba(255, 82, 82, 0.16); }
   .row-mid { background: rgba(255, 179, 0, 0.10); }
   .badge { display: inline-block; padding: 2px 4px; border-radius: 3px; font-size: 10px; font-weight: bold; }
@@ -113,7 +114,7 @@
 
   <div class="summary-card" id="summary">
     <span>機種合算: ---</span>
-    <span>設定56率50%↑: 0台</span>
+    <span>総差枚: --- / 56率50%↑: 0台</span>
   </div>
 
   <div class="table-wrap">
@@ -127,7 +128,7 @@
           <th>RB率</th>
           <th>合成率</th>
           <th>概算G<br>最有力(％)</th>
-          <th>56率</th>
+          <th>56率<br>概算差枚</th>
         </tr>
       </thead>
       <tbody id="tbody-input"></tbody>
@@ -163,14 +164,34 @@
     </table>
   </div>
 </div>
-
 <script>
+// 機種別スペック（BB分母, RB分母, ぶどう分母）
 const SPECS = {
-  neo_im: { bb: new Array(273.1, 269.7, 269.7, 259.0, 259.0, 255.0), rb: new Array(439.8, 399.6, 331.0, 315.1, 255.0, 255.0) },
-  happy_v3: { bb: new Array(273.1, 270.8, 263.2, 254.0, 239.2, 226.0), rb: new Array(397.2, 362.1, 332.7, 300.6, 273.1, 256.0) },
-  girls_ss: { bb: new Array(273.1, 270.8, 260.1, 250.1, 243.6, 226.0), rb: new Array(381.0, 350.5, 316.6, 281.3, 270.8, 252.1) },
-  gogo_3: { bb: new Array(259.0, 258.0, 257.0, 254.0, 247.3, 234.9), rb: new Array(354.2, 332.7, 306.2, 268.6, 247.3, 234.9) },
-  my_6: { bb: new Array(273.1, 270.8, 266.4, 254.0, 240.1, 229.1), rb: new Array(409.6, 385.5, 336.1, 290.0, 268.6, 229.1) }
+  neo_im: {
+    bb: new Array(273.1, 269.7, 269.7, 259.0, 259.0, 255.0),
+    rb: new Array(439.8, 399.6, 331.0, 315.1, 255.0, 255.0),
+    grape: new Array(6.02, 6.02, 6.02, 6.02, 6.02, 5.78)
+  },
+  happy_v3: {
+    bb: new Array(273.1, 270.8, 263.2, 254.0, 239.2, 226.0),
+    rb: new Array(397.2, 362.1, 332.7, 300.6, 273.1, 256.0),
+    grape: new Array(6.04, 6.01, 5.98, 5.84, 5.81, 5.79)
+  },
+  girls_ss: {
+    bb: new Array(273.1, 270.8, 260.1, 250.1, 243.6, 226.0),
+    rb: new Array(381.0, 350.5, 316.6, 281.3, 270.8, 252.1),
+    grape: new Array(5.98, 5.98, 5.98, 5.98, 5.88, 5.83)
+  },
+  gogo_3: {
+    bb: new Array(259.0, 258.0, 257.0, 254.0, 247.3, 234.9),
+    rb: new Array(354.2, 332.7, 306.2, 268.6, 247.3, 234.9),
+    grape: new Array(6.25, 6.20, 6.15, 6.07, 6.00, 5.92)
+  },
+  my_6: {
+    bb: new Array(273.1, 270.8, 266.4, 254.0, 240.1, 229.1),
+    rb: new Array(409.6, 385.5, 336.1, 290.0, 268.6, 229.1),
+    grape: new Array(5.90, 5.85, 5.80, 5.78, 5.76, 5.66)
+  }
 };
 
 const MACHINE_KEYS = new Array('neo_im', 'happy_v3', 'girls_ss', 'gogo_3', 'my_6');
@@ -264,7 +285,6 @@ function estimateGames(bb, rb, pbb, prb, pcomb) {
   if (candidates.length === 0) return 0;
   return Math.round(candidates.reduce(function(a, b) { return a + b; }, 0) / candidates.length);
 }
-
 function calcUnitEst(machine, u) {
   const bbNum = parseInt(u.bb) || 0;
   const rbNum = parseInt(u.rb) || 0;
@@ -275,7 +295,7 @@ function calcUnitEst(machine, u) {
   const estG = estimateGames(bbNum, rbNum, pbbNum, prbNum, pcombNum);
 
   if (estG === 0 || Math.min(estG, totalB) !== totalB) {
-    return { valid: false, estG: estG, bb: bbNum, rb: rbNum, bestSet: '-', bestPct: 0, s56: 0 };
+    return { valid: false, estG: estG, bb: bbNum, rb: rbNum, bestSet: '-', bestPct: 0, s56: 0, diffCoins: 0 };
   }
 
   const spec = SPECS[machine];
@@ -299,7 +319,21 @@ function calcUnitEst(machine, u) {
     if (probs[s] === Math.max(probs[s], probs[bestIdx])) bestIdx = s;
   });
 
-  return { valid: true, estG: estG, bb: bbNum, rb: rbNum, bestSet: '設定' + (bestIdx + 1), bestPct: probs[bestIdx], s56: probs[4] + probs[5] };
+  // 推定設定の期待値からぶどう確率を重み付け平均し、概算差枚数を算出
+  let expectedGrapeDenom = 0;
+  settings.forEach(function(s) {
+    expectedGrapeDenom += (probs[s] / 100) * spec.grape[s];
+  });
+  // 1Gあたり払い出し（ぶどう8枚 + チェリー約0.055枚 + リプレイ3枚） - 投入3枚
+  const coinReturnPerG = (8 / expectedGrapeDenom) + 0.055 + (3 / 7.3) - 3.0;
+  const bonusCoins = (bbNum * 240) + (rbNum * 96);
+  const diffCoins = Math.round(bonusCoins + (estG * coinReturnPerG));
+
+  return {
+    valid: true, estG: estG, bb: bbNum, rb: rbNum,
+    bestSet: '設定' + (bestIdx + 1), bestPct: probs[bestIdx],
+    s56: probs[4] + probs[5], diffCoins: diffCoins
+  };
 }
 
 function onInputCell(idx, field, val) {
@@ -328,11 +362,21 @@ function updateRowCalc(idx) {
   document.getElementById('res-' + idx).innerHTML = '<div class="est-g">' + gText + '</div><span class="badge ' + badgeCls + '">' + bestLabel + '</span>';
 
   const s56El = document.getElementById('s56-' + idx);
-  s56El.textContent = res.valid ? res.s56.toFixed(1) + '%' : '---';
-  if (!res.valid) s56El.style.color = '#aaa';
-  else if (Math.min(res.s56, 50) === 50) s56El.style.color = '#ff5252';
-  else if (Math.min(res.s56, 35) === 35) s56El.style.color = '#ffb300';
-  else s56El.style.color = '#f0f0f0';
+  if (!res.valid) {
+    s56El.innerHTML = '<div style="color:#aaa;">---</div><div class="diff-txt" style="color:#777;">---</div>';
+  } else {
+    let sCol = '#f0f0f0';
+    if (Math.min(res.s56, 50) === 50) sCol = '#ff5252';
+    else if (Math.min(res.s56, 35) === 35) sCol = '#ffb300';
+
+    const isPlus = Math.max(res.diffCoins, 0) === res.diffCoins;
+    const dCol = isPlus ? '#66bb6a' : '#64b5f6';
+    const dStr = (isPlus && res.diffCoins !== 0 ? '+' : '') + res.diffCoins + '枚';
+
+    s56El.innerHTML =
+      '<div style="color:' + sCol + ';">' + res.s56.toFixed(1) + '%</div>' +
+      '<div class="diff-txt" style="color:' + dCol + ';">' + dStr + '</div>';
+  }
 }
 
 function renderInputTable() {
@@ -348,7 +392,7 @@ function renderInputTable() {
   targetUnits.forEach(function(u) {
     const unitNo = cfg.unitNos[u.idx];
     html += '<tr id="row-' + u.idx + '">' +
-      '<td class="in-cnt"><input type="number" inputmode="numeric" style="width:42px;color:#ffb300;" value="' + unitNo + '" onfocus="this.select()" oninput="onInputUnitNo(' + u.idx + ',this.value)"></td>' +
+      '<td class="in-cnt"><input type="number" inputmode="numeric" style="width:40px;color:#ffb300;" value="' + unitNo + '" onfocus="this.select()" oninput="onInputUnitNo(' + u.idx + ',this.value)"></td>' +
       '<td class="in-cnt"><input type="number" inputmode="numeric" value="' + u.bb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'bb\',this.value)"></td>' +
       '<td class="in-cnt"><input type="number" inputmode="numeric" value="' + u.rb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'rb\',this.value)"></td>' +
       '<td class="in-prob"><input type="number" step="any" inputmode="decimal" value="' + u.pbb + '" onfocus="this.select()" oninput="onInputCell(' + u.idx + ',\'pbb\',this.value)"></td>' +
@@ -367,19 +411,26 @@ function renderInputTable() {
 function updateSummary() {
   const cfg = db.configs[currentMachine];
   const units = db.records[currentDate][currentMachine];
-  let sumG = 0, sumBB = 0, sumRB = 0, highCnt = 0;
+  let sumG = 0, sumBB = 0, sumRB = 0, highCnt = 0, sumDiff = 0;
 
   for (let i = 0; i !== cfg.count; i++) {
     const res = calcUnitEst(currentMachine, units[i]);
     sumG += res.estG; sumBB += res.bb; sumRB += res.rb;
-    if (res.valid && Math.min(res.s56, 50) === 50) highCnt++;
+    if (res.valid) {
+      sumDiff += res.diffCoins;
+      if (Math.min(res.s56, 50) === 50) highCnt++;
+    }
   }
 
   const totalB = sumBB + sumRB;
   const totalComb = totalB !== 0 ? '1/' + (sumG / totalB).toFixed(1) : '---';
+  const isPlus = Math.max(sumDiff, 0) === sumDiff;
+  const diffCol = isPlus ? '#66bb6a' : '#64b5f6';
+  const diffStr = totalB !== 0 ? ((isPlus && sumDiff !== 0 ? '+' : '') + sumDiff.toLocaleString() + '枚') : '---';
+
   document.getElementById('summary').innerHTML =
-    '<span>機種合算: <b>' + totalComb + '</b> (約' + sumG + 'G)</span>' +
-    '<span>設定56率50%↑: <b style="color:#ff5252;">' + highCnt + '台</b></span>';
+    '<span>合算: <b>' + totalComb + '</b></span>' +
+    '<span>総差枚: <b style="color:' + diffCol + ';">' + diffStr + '</b> / 56率50%↑: <b style="color:#ff5252;">' + highCnt + '台</b></span>';
 }
 
 function sortByExpectation() { isSorted = !isSorted; renderInputTable(); }
@@ -391,7 +442,6 @@ function resetDayData() {
     renderInputTable();
   }
 }
-
 function renderPredict() {
   const cfg = db.configs[currentMachine];
   const strategy = document.getElementById('strategy').value;
@@ -528,4 +578,3 @@ renderInputTable();
 </script>
 </body>
 </html>
-
